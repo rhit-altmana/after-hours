@@ -129,26 +129,37 @@ function strip(x,z,tint){
  halo(x,8,z,glow(tint),4)
 }
 if(!stage){
- let stone=surface('#73898a',2)
+ let stone=surface('#d8c8ae',0)
  box(68,8.6,34.5,48,.2,69,stone)
- box(66,-drop-.11,15.5,48,.22,31,tile)
- box(67.5,-.11,50,45,.22,38,tile)
- box(43.5,-.11,34.5,3,.22,7,tile)
+ box(66,-drop-.11,15.5,48,.22,31,rug)
+ box(67.5,-.11,50,45,.22,38,rug)
+ box(43.5,-.11,34.5,3,.22,7,rug)
  for(let i=0;i<2;i++)box(66,-1+i*.67,31+i,48,.67,1,wood)
  H(0,42,90);H(69,45,90);V(90,0,69);H(38,42,45)
- for(let [a,b,name] of [[0,17,'Records'],[17,34,'Infirmary'],[34,51,'Laundry'],[51,69,'Chapel']]){
+ for(let [a,b,name] of [[0,17,'Study'],[17,34,'Lounge'],[34,51,'Laundry'],[51,69,'Common Room']]){
   H(a,54,70,62,'EAST');H(a,70,84,78,'EAST')
   V(54,a,b,a+6,name);V(84,a,b,b-6,name)
   rooms.push([name,54,a,84,b])
   for(let x of [58,68,80]){
    let z=a+9,y=level(x,z),h=a===0?6:2.6
-   box(x,y+h/2,z,3,h,6,stone,true);box(x,y+h,z,3.2,.21,6.2,dark)
-   if(a===17)box(x,y+h+.3,z,3,.5,6,'ivory')
-   if(a===51)box(x,5,z,.5,6,.5,dark)
+   if(a===0){box(x,y+1.5,z,3,3,6,wood,true);box(x,y+3.05,z,3.2,.2,6.2,oak);box(x,y+3.7,z,1.8,1.1,.3,'#25252a')}
+   else if(a===34){box(x,y+1.8,z,3,3.6,3.2,'#d5d0c5',true);box(x,y+1.8,z+1.63,1.7,1.7,.13,'#30343c');box(x,y+3.3,z+1.64,.8,.3,.1,'#24252b')}
+   else{box(x,y+.75,z,3,1.5,6,wood,true);box(x,y+1.65,z,2.9,.4,5.8,'#54434b');box(x-1.25,y+2.25,z,.5,2.1,6,'#54434b')}
+   box(x,y+.02,z+4,3,.06,1.8,oak)
   }
-  strip(74,a+8,'#64ffd6');strip(49,a+5,'#69bfca')
+  strip(74,a+8,'#ffd39a');strip(49,a+5,'#ffb76c')
+  box(86.5,4.8,a+3,3.5,2.5,.13,sign('MH2','#5f1929','#f5e8d3'))
   spots.push(P(62,a+5),P(74,a+12))
  }
+ // Warm string lights and dark timber connect the fictional wing to MH2.
+ for(let x of [45.2,53.7,84.3,89.6])for(let i=0;i<65;i++){
+   let z=2+i,y=8.05-.25*Math.abs(Math.sin(z*.55));box(x,y,z,.06,.06,1.05,'#2b1d1c');box(x,y-.11,z,.12,.16,.12,'!'+bulbs[i%4]);if(i%5===0)halo(x,y-.12,z,glows[i%4],.8)
+ }
+ for(let z of [10,24,35,45,51]){
+   box(20.18,5.8,z,.16,1.75,2.55,sign(z===35?'MH2':'MAIN HOUSE','#54212b'));
+ }
+ box(25.17,5.9,44,.22,1.25,2.9,sign('MH2 KITCHEN','#432a21'))
+ box(22.5,7.8,27,4.5,.5,.15,sign('MAIN HOUSE 2','#55202c'))
  gate(87,68)
 }else{
  const floor=surface(stage===1?'#596678':'#5c342a',2),metal=surface(stage===1?'#456065':'#846447',1)
@@ -192,28 +203,67 @@ const ambient=new T.HemisphereLight(0xa5bddf,0x9086aa,.26), lamps=[];scene.add(a
 function light(x,y,z,color,power,d){let l=new T.PointLight(color,power,d,1.65);l.position.set(x,y,z);scene.add(l);lamps.push([l,power]);return l}
 let flick=light(22,7,37,0xe4ecff,46,12);
 light(22,6,23,0xfe4628,34,12);light(22,6,11,0x71a2ff,41,13);light(23,6,51,0xffb96c,58,15);light(33,6,43,0xffd695,56,15);
-if(!stage){light(50,6,40,0x51ffc4,58,26);light(74,6,22,0x59b6ff,76,28)}else{lamps.forEach(([l],i)=>{l.position.set(7+18*i,6,i%2?16:54);l.color.set(stage===1?0x58dfff:0xff5522);l.distance=21})}
+if(!stage){light(50,6,40,0xffba71,58,26);light(74,6,22,0xffcf91,76,28)}else{lamps.forEach(([l],i)=>{l.position.set(7+18*i,6,i%2?16:54);l.color.set(stage===1?0x58dfff:0xff5522);l.distance=21})}
 let torch=new T.SpotLight(0xffebca,125,32,.47,.72,1.55);cam.add(torch,torch.target);torch.target.position.z=-1;scene.add(cam);
-// Draw the original portrait into a transparent game sprite at its natural aspect ratio.
+// A rigged, stylized three-dimensional hunter. The apron and shorts cover the body.
 let scoreTick
 const portrait=new Image(),face=texture(()=>{},512,512)
-portrait.onload=()=>{
- const c=face.image.getContext('2d')
- c.drawImage(portrait,0,0);face.needsUpdate=true
- if(mask.material.map===face)$('jump').src=face.image.toDataURL()
+const monster=new T.Group(),rig=new T.Group();monster.add(rig);scene.add(monster)
+const skin=new T.MeshLambertMaterial({color:0xb68772}),apron=new T.MeshLambertMaterial({color:0xd4ccb4}),shorts=new T.MeshLambertMaterial({color:0x2c2529}),strap=new T.MeshLambertMaterial({color:0x84796b})
+function mesh(parent,geometry,material,x,y,z){let m=new T.Mesh(geometry,material);m.position.set(x,y,z);parent.add(m);return m}
+function segment(parent,a,b,r1,r2,material){let A=new T.Vector3(...a),B=new T.Vector3(...b),delta=B.clone().sub(A),m=mesh(parent,new T.CylinderGeometry(r2,r1,delta.length(),12),material,...A.clone().add(B).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return m}
+function joint(parent,x,y,z){let g=new T.Group();g.position.set(x,y,z);parent.add(g);return g}
+const torso=mesh(rig,new T.SphereGeometry(1,20,14),skin,0,3.98,0);torso.scale.set(.94,1.35,.56)
+const pelvis=mesh(rig,new T.SphereGeometry(1,16,12),shorts,0,2.71,0);pelvis.scale.set(.76,.52,.5)
+const bib=mesh(rig,new T.BoxGeometry(1.05,1.52,.09),apron,0,4.12,.54)
+const skirt=mesh(rig,new T.BoxGeometry(1.53,1.88,.11),apron,0,2.61,.58)
+mesh(rig,new T.BoxGeometry(1.56,.15,.13),strap,0,3.5,.65)
+for(let i of [-1,1]){segment(rig,[i*.45,4.84,.49],[i*.24,5.12,.21],.06,.06,strap);mesh(rig,new T.BoxGeometry(.53,.38,.075),apron,i*.38,2.63,.67)}
+const neck=mesh(rig,new T.CylinderGeometry(.3,.34,.5,12),skin,0,5.08,0)
+const head=joint(rig,0,5.82,.035)
+const skull=mesh(head,new T.SphereGeometry(1,20,14),skin,0,0,0);skull.scale.set(.64,.83,.6)
+const mask=mesh(head,new T.PlaneGeometry(1.53,1.53),new T.MeshBasicMaterial({map:face,transparent:true,alphaTest:.15,side:T.FrontSide}),0,.02,.612)
+portrait.onload=()=>{let c=face.image.getContext('2d');c.clearRect(0,0,512,512);let a=Math.min(512/portrait.width,512/portrait.height);c.drawImage(portrait,(512-portrait.width*a)/2,(512-portrait.height*a)/2,portrait.width*a,portrait.height*a);face.needsUpdate=true};portrait.src=portraitURL
+const arms=[],legs=[]
+for(let i of [-1,1]){
+ const arm=joint(rig,i*1.04,4.63,0),elbow=joint(arm,0,-.88,0)
+ segment(arm,[0,0,0],[0,-.88,0],.27,.21,skin);mesh(arm,new T.SphereGeometry(.27,12,10),skin,0,-.06,0)
+ segment(elbow,[0,0,0],[0,-.88,0],.21,.15,skin);mesh(elbow,new T.SphereGeometry(.21,12,10),skin,0,-.91,.02)
+ arms.push({limb:arm,bend:elbow,side:i})
+ const leg=joint(rig,i*.42,2.7,0),knee=joint(leg,0,-1.12,0)
+ segment(leg,[0,0,0],[0,-1.14,0],.3,.23,skin);segment(leg,[0,-.02,0],[0,-.35,0],.32,.29,shorts)
+ segment(knee,[0,0,0],[0,-1.13,0],.23,.16,skin)
+ const foot=mesh(knee,new T.SphereGeometry(1,12,10),skin,0,-1.16,.13);foot.scale.set(.24,.19,.43)
+ legs.push({limb:leg,bend:knee,side:i})
 }
-portrait.src=portraitURL
-let mask=new T.Sprite(new T.SpriteMaterial({map:face,transparent:true,depthWrite:false}));scene.add(mask);mask.scale.setScalar(4.4);
-let red=light(22,4,31,0xff1609,32,9);
-$('jump').src=face.image.toDataURL();
-$('file').onchange=e=>{
- let file=e.target.files[0];if(!file)return;
- let img=new Image();img.onload=()=>{
- let t=texture(c=>{if(file.type!='image/png'){c.beginPath();c.ellipse(128,128,108,127,0,0,7);c.clip()}
- let s=Math.max(256/img.width,256/img.height);c.drawImage(img,(256-img.width*s)/2,(256-img.height*s)/2,img.width*s,img.height*s)});
- mask.material.map=t;$('jump').src=t.image.toDataURL();$('photo').textContent='✓ Change face';URL.revokeObjectURL(img.src)};
- img.onerror=()=>alert('Try a PNG or JPG.');img.src=URL.createObjectURL(file)
-};
+let red=light(22,4,31,0xff1609,32,9),stride=0,monsterPace=0,monsterStep=0
+let attackStart=0,attackFrom=null,attackCamera=null,travelYaw=0
+$('file').onchange=e=>{let file=e.target.files[0];if(!file)return;let img=new Image();img.onload=()=>{let t=texture(c=>{if(file.type!='image/png'){c.beginPath();c.ellipse(128,128,108,127,0,0,7);c.clip()}let s=Math.max(256/img.width,256/img.height);c.drawImage(img,(256-img.width*s)/2,(256-img.height*s)/2,img.width*s,img.height*s)});mask.material.map=t;mask.material.needsUpdate=true;$('photo').textContent='✓ Change face';URL.revokeObjectURL(img.src)};img.onerror=()=>alert('Try a PNG or JPG.');img.src=URL.createObjectURL(file)}
+function animateHunter(dt,home,attacking){
+ let p=home?(stage?P(5,stage===2?57:53):P(22.55,34.7)):enemy
+ let t=attacking?Math.min(1,(clock-attackStart)/.68):0
+ let faceTarget=home?cam.position:player
+ if(attacking&&attackFrom&&attackCamera){
+  let q=Math.min(1,t*1.25),ease=q*q*(3-2*q)
+  p=P(attackFrom.x+(attackCamera.x-attackFrom.x)*ease,attackFrom.z+(attackCamera.z-attackFrom.z)*ease)
+  let dx=attackCamera.x-attackFrom.x,dz=attackCamera.z-attackFrom.z,d=Math.hypot(dx,dz)||1
+  p.x-=dx/d*1.12*ease;p.z-=dz/d*1.12*ease
+  faceTarget=attackCamera
+ }
+ let pace=home?.7:Math.min(1.65,monsterPace/4.5)
+ if(attacking)pace=1.5
+ stride+=dt*(home?4:5+pace*4)*(pace>.06?1:0)
+ monster.position.set(p.x,level(p.x,p.z)+Math.abs(Math.sin(stride))*.15*pace+(attacking?Math.sin(t*pi)*.85:0),p.z)
+ let facing=home||attacking||!monsterPace?Math.atan2(faceTarget.x-p.x,faceTarget.z-p.z):travelYaw;let turn=Math.atan2(Math.sin(facing-monster.rotation.y),Math.cos(facing-monster.rotation.y));monster.rotation.y+=turn*Math.min(1,dt*14)
+ rig.rotation.x=attacking?-.32*Math.sin(t*pi/2):pace>.1?-.08*pace:0
+ rig.rotation.z=attacking?0:Math.sin(stride)*.025*pace
+ head.rotation.x=attacking?.12:Math.sin(stride*.5)*.035
+ skirt.rotation.x=attacking?.15:.05*Math.sin(stride)*pace
+ for(let {limb,bend,side} of legs){let wave=Math.sin(stride+ (side===1?pi:0));limb.rotation.x=attacking?-.3:wave*.57*pace;bend.rotation.x=attacking?.45:Math.max(0,-wave)*.52*pace}
+ for(let {limb,bend,side} of arms){let wave=Math.sin(stride+(side===1?0:pi));limb.rotation.x=attacking?-1.62*t:wave*.53*pace;limb.rotation.z=side*(attacking?-.48:.13);bend.rotation.x=attacking?-.48:-(.14+.35*Math.max(0,wave))*pace}
+ mask.material.color.set(!home&&stun>0&&!attacking?0x71caff:0xffffff)
+ red.position.set(p.x,monster.position.y+4.4,p.z);monster.visible=red.visible=home||diff!=3||attacking
+}
 const gold=mat('!#ffcf51'),keys=Array.from({length:5},()=>{
  let group=new T.Group();scene.add(group);
  for(let [g,x,y] of [[new T.TorusGeometry(.33,.081,8,20),0,.46],[new T.BoxGeometry(.15,1,.15),0,-.32],[new T.BoxGeometry(.37,.16,.15),.13,-.74],[new T.BoxGeometry(.31,.13,.15),.1,-.45]]){
@@ -235,6 +285,30 @@ let stun=0,cool=0;let state='home',player=spawn(),enemy=hunter(),yaw=stage?0:pi/
 function tone(hz,end,duration,gain,type='sine',pan=0){
  if(!ctx)return;let o=ctx.createOscillator(),v=ctx.createGain(),a=ctx.currentTime,l=ctx.createStereoPanner();l.pan.value=pan;o.type=type;o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(end,a+duration);v.gain.setValueAtTime(.001,a);v.gain.exponentialRampToValueAtTime(gain,a+.012);v.gain.exponentialRampToValueAtTime(.0001,a+duration);o.connect(v).connect(l).connect(bus);o.start();o.stop(a+duration)
 }
+// Shared roster from players.js; added recordings remain on this device for the session.
+const playerVoices=new Map(),voiceMenu=$('playerVoice')
+function addVoice(name,url){let id='voice-'+playerVoices.size;playerVoices.set(id,{name,url});let option=document.createElement('option');option.value=id;option.textContent='Player · '+name;voiceMenu.append(option);return id}
+for(let v of (window.MH2_PLAYERS||[]))if(v.name&&v.audio)addVoice(v.name,v.audio)
+$('voiceFiles').onchange=e=>{let last='';for(let f of e.target.files){let name=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');last=addVoice(name,URL.createObjectURL(f))}if(last){voiceMenu.value=last;$('voiceStatus').textContent='Recordings ready on this device (this session).'}e.target.value=''}
+let noiseBuffer
+function footfall(power,pan,soft=false){
+ if(!ctx||power<.002)return
+ if(!noiseBuffer){noiseBuffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.22),ctx.sampleRate);let d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(rand()*2-1)*Math.exp(-i/d.length*7)}
+ let t=ctx.currentTime,n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),p=ctx.createStereoPanner()
+ n.buffer=noiseBuffer;f.type='lowpass';f.frequency.value=soft?290:620;g.gain.value=power;p.pan.value=pan;n.connect(f).connect(g).connect(p).connect(bus);n.start()
+ tone(76+rand()*15,34,.13,Math.max(.002,power*.42),'sine',pan)
+}
+function defaultScream(){
+ if(!ctx)return
+ let t=ctx.currentTime,n=ctx.createBufferSource(),d=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.9),ctx.sampleRate),arr=d.getChannelData(0)
+ for(let i=0;i<arr.length;i++)arr[i]=rand()*2-1
+ n.buffer=d;let f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='bandpass';f.Q.value=2.1;f.frequency.setValueAtTime(1150,t);f.frequency.exponentialRampToValueAtTime(490,t+.82);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.33,t+.065);g.gain.exponentialRampToValueAtTime(.0001,t+.9);n.connect(f).connect(g).connect(bus);n.start()
+ tone(490,190,.77,.14,'triangle');tone(755,226,.55,.075,'triangle')
+}
+let dyingVoice=null
+function playDeath(){let v=playerVoices.get(voiceMenu.value);if(!v||!ctx){defaultScream();return}
+ try{let a=new Audio(v.url);dyingVoice=a;let src=ctx.createMediaElementSource(a);src.connect(bus);a.onerror=()=>{if(state==='shock')defaultScream()};a.play().catch(()=>{if(state==='shock')defaultScream()});setTimeout(()=>{if(dyingVoice===a){a.pause();dyingVoice=null}},3000)}catch{defaultScream()}
+}
 let stats={};try{stats=JSON.parse(localStorage.afterhours||'{}')}catch{}
 function record(){
  $('record').textContent='Deaths '+(stats.deaths||0)+' · Best '+(stats[stage+':'+$('mode').value]||'—');
@@ -243,9 +317,11 @@ function record(){
 $('mode').onchange=record;record();
 function screen(s){
  state=s;scoreTick?.();held={};let active=s=='play';$('menu').hidden=active||s=='shock';$('hud').hidden=$('touch').hidden=!active;$('map').hidden=true;$('jump').hidden=s!='shock';
- if(active)return;
+ if(active){if(dyingVoice){dyingVoice.pause();dyingVoice=null}return;}
+ if(s==='shock'){if(document.pointerLockElement)document.exitPointerLock();return;}
+ if(s!=='dead'&&dyingVoice){dyingVoice.pause();dyingVoice=null}
  if(document.pointerLockElement)document.exitPointerLock();
- $('levels').hidden=$('options').hidden=s=='pause';$('reset').hidden=s!='pause';
+ $('levels').hidden=$('options').hidden=$('players').hidden=$('voiceStatus').hidden=s=='pause';$('reset').hidden=s!='pause';
  $('title').innerHTML=({home:'AFTER<br><span>HOURS</span>',pause:'RUN<br><span>PAUSED</span>',dead:'CAUGHT',win:'YOU<br><span>ESCAPED</span>'})[s]||'';
  $('go').innerHTML=(s=='pause'?'RESUME':s=='home'?'START RUN':'PLAY AGAIN')+' <span>⟶</span>';
  $('desc').innerHTML=s=='home'?'Find five gold keys. Reach a marked exit.<br>Whatever you hear, keep moving.':(count+' / 5 keys &nbsp; · &nbsp; '+time.toFixed(1)+' seconds<br>'+(s=='pause'?'Press M to check the floor plan during play.':s=='win'?'You made it out. Try another level.':'Use M to locate keys. Save your sprint for the hall.'));record()
@@ -254,7 +330,7 @@ $('reset').onclick=()=>screen('home');
 $('go').onclick=()=>{
  if(!ctx&&window.AudioContext)ctx=new AudioContext();ctx?.resume();if(ctx&&!bus){bus=ctx.createGain();bus.connect(ctx.destination);volume()}if(ctx&&!scoreTick)scoreTick=startScore(ctx,bus);
  if(state!='pause'){
- nextOutage=9+rand()*7;outage=-5;nextHiss=6;diff=$('mode').selectedIndex;player=spawn();enemy=hunter();yaw=stage?0:pi/2;pitch=-.065;eye=5.35;stun=cool=time=count=beat=step=bob=repath=0;energy=1;exhausted=false;flash=true;path=[];
+ nextOutage=9+rand()*7;outage=-5;nextHiss=6;diff=$('mode').selectedIndex;player=spawn();enemy=hunter();yaw=stage?0:pi/2;pitch=-.065;eye=5.35;stun=cool=time=count=beat=step=bob=repath=0;energy=1;exhausted=false;flash=true;path=[];monsterPace=monsterStep=stride=0;attackFrom=null;attackCamera=null;
  let pool=spots.slice();keys.forEach((k,i)=>{let group=pool.filter(p=>i>1||((p.x>45)===(i===0))),p=group[Math.floor(rand()*group.length)];pool.splice(pool.indexOf(p),1);k.position.set(p.x,level(p.x,p.z)+3,p.z);k.visible=true});
  }
  screen('play');if(!matchMedia('(pointer:coarse)').matches)r.domElement.requestPointerLock?.()?.catch(()=>{});
@@ -348,13 +424,21 @@ function play(dt){
  if(count==5&&exit){let m=stage+':'+$('mode').value;if(!stats[m]||time<parseFloat(stats[m]))stats[m]=time.toFixed(1)+'s';tone(390,1560,.83,.12);screen('win');return}
  let d=dist(player,enemy);
  if(diff!=3)$('stats').innerHTML+='<br>'+(stun>0?'Stunned • Run!':cool>0?'Pulse '+Math.ceil(cool)+' s':d<12?'[Space] Stun':'Pulse ready');
+ monsterPace=0;
  if(diff!=3&&stun<=0&&time>[12,8,4][diff]){
+ let before=P(enemy.x,enemy.z);
  if((repath-=dt)<=0){path=route(enemy,player);repath=.25}
  let speed=([4,5.6,7.1][diff]+count*.32)*dt;
  while(speed>0&&path.length){let t=path[0],l=dist(t,enemy);if(l<=speed){enemy=P(t.x,t.z);speed-=l;path.shift()}else{enemy.x+=(t.x-enemy.x)*speed/l;enemy.z+=(t.z-enemy.z)*speed/l;break}}
+ monsterPace=dist(enemy,before)/Math.max(dt,.001);if(monsterPace>.15)travelYaw=Math.atan2(enemy.x-before.x,enemy.z-before.z);d=dist(player,enemy);
+ if(monsterPace>.15&&time>monsterStep){
+  let pan=Math.max(-1,Math.min(1,((enemy.x-player.x)*c-(enemy.z-player.z)*s)/(d||1))),occluded=![.25,.5,.75].every(t=>clear(player.x+(enemy.x-player.x)*t,player.z+(enemy.z-player.z)*t,.13))
+  let power=.34*Math.pow(Math.max(0,1-d/35),2)*(occluded?.4:1)
+  footfall(power,pan,occluded);monsterStep=time+Math.max(.21,.57-monsterPace*.042)
+ }
  if(d<23&&time>beat){let pan=((enemy.x-player.x)*c-(enemy.z-player.z)*s)/(d||1);tone(90,30,.23,.28*(1-d/23),'sine',Math.max(-1,Math.min(1,pan)));beat=time+.24+d*.032}
  if(d<1.85&&clear((player.x+enemy.x)/2,(player.z+enemy.z)/2,.13)){
- stats.deaths=(stats.deaths||0)+1;screen('shock');tone(630,38,.69,.2,'sawtooth');tone(149,30,.76,.15,'square');setTimeout(()=>screen('dead'),750);return}
+ stats.deaths=(stats.deaths||0)+1;attackFrom=P(enemy.x,enemy.z);attackCamera=cam.position.clone();attackStart=clock;screen('shock');playDeath();return}
  }
  if(!$('map').hidden)drawMap()
 }
@@ -363,17 +447,24 @@ onresize=resize;resize();
 let prev=performance.now();
 function frame(now){
  let dt=Math.min(.05,(now-prev)/1000);prev=now;clock+=dt;
- let home=state!='play'&&state!='pause';
+ let attacking=state==='shock',home=state!='play'&&state!='pause'&&!attacking;
  if(state=='play')play(dt);
  if(home){
  cam.position.set(stage?5:22.45,4.85,stage?65:46.5);cam.rotation.set(.025,.018*Math.sin(clock*.37),0);torch.intensity=33;
  cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.189,0,innerWidth,innerHeight)
  }else if(cam.view?.enabled)cam.clearViewOffset();
- let p=home?(stage?P(5,stage===2?57:53):P(22.55,34.7)):enemy;
- mask.position.set(p.x,level(p.x,p.z)+4.43+.21*Math.sin(clock*2),p.z);mask.material.color.set(!home&&stun>0?0x71caff:0xffffff);mask.material.rotation=.08*Math.sin(clock*1.76);red.position.copy(mask.position);mask.visible=red.visible=home||diff!=3;
+ if(attacking&&attackCamera){
+  let t=Math.max(0,clock-attackStart),impact=Math.min(1,t/.24)
+  let dx=attackFrom.x-attackCamera.x,dz=attackFrom.z-attackCamera.z,targetYaw=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw))
+  cam.rotation.set(-.06+Math.sin(t*25)*.045,yaw+delta*impact,Math.sin(t*22)*.055*impact)
+  torch.intensity=170;$('jump').style.opacity=.25+.65*Math.min(1,t/.68)
+  if(t>1.25){screen('dead');requestAnimationFrame(frame);return}
+ }
+ animateHunter(dt,home,attacking);
  keys.forEach((k,i)=>{if(home)k.visible=false;k.rotation.y=clock*1.8+i;k.position.y=level(k.position.x,k.position.z)+3.3+.2*Math.sin(clock*3+i)});
  atmosphere(home);
  r.render(scene,cam);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 if(location.protocol=='file:')document.getElementById('download').hidden=true
+
