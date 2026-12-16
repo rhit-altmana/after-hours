@@ -1,0 +1,45 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>After Hours • Main House</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100e10;color:#fff3d9;font:16px Arial,sans-serif;overflow:hidden;user-select:none}canvas,#shade,#menu,#hud,#jump{position:fixed;inset:0;width:100%;height:100%}#shade{pointer-events:none;background:radial-gradient(ellipse,transparent 33%,rgba(3,2,6,.78)),repeating-linear-gradient(#10000712 0 1px,transparent 1px 4px)}
+#menu{background:linear-gradient(90deg,#08070afb 0%,#08070ae8 22%,#09080b88 44%,transparent 72%);overflow:auto;padding:5vh 7vw;display:flex;flex-direction:column;align-items:flex-start;justify-content:safe center}
+small,label,a,#hud,button,select{font:bold 12px 'Courier New',monospace;letter-spacing:1.6px;text-transform:uppercase}
+small{display:flex;align-items:center;gap:12px}small:before{content:'';width:26px;height:3px;background:#ff4937}
+h1{font:1000 min(16vh,15vw)/.795 'Arial',sans-serif;letter-spacing:-.059em;transform:skewX(-9deg) scaleX(.78);transform-origin:left;margin:4vh 0 2.5vh .03em;text-shadow:2px 0 #c04330,-2px 0 #396468}
+h1 span{color:#ff4635;text-shadow:2px 0 #630717,-2px 0 #953220}
+p{margin:0 0 3vh;line-height:1.5;color:#e3dbd1;max-width:370px;font-size:15px}
+button,select,label{border:1px solid #fff4;background:#151316da;color:inherit;cursor:pointer;padding:14px;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+button:hover,label:hover,select:hover{border-color:white;background:#393030}
+.row{display:flex;width:min(360px,87vw);gap:8px;margin-bottom:10px}.row>*{flex:1;min-width:0}
+#go{background:#ff4937;color:#160a09;border:0;font:bold 17px Arial;letter-spacing:1px;justify-content:space-between;padding:17px 21px}#go:hover{background:#ff745d}
+footer{font:12px/2 monospace;color:#cec6be;margin-top:2vh}b{color:white}a{color:#b8afaa;font-size:10px;display:inline-block;margin-top:12px}
+[hidden]{display:none!important}#hud{pointer-events:none;text-shadow:1px 2px 4px #000;padding:4vh 4vw;line-height:2}#stats{float:right;text-align:right}#dot,#prompt,#map{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}#dot{width:5px;height:5px;border-radius:50%;background:white}#prompt{top:68%;background:#0b0809df;padding:6px 14px;text-align:center}#prompt:empty{display:none}#meter{position:absolute;bottom:6%;width:160px;background:#ffffff38;height:4px}#bar{height:100%;background:#ffe3a8}#map{height:min(79vh,72vw);width:auto;border:1px solid #ffe7c868}
+#jump{object-fit:contain;background:#570000;animation:shock .09s infinite alternate}@keyframes shock{to{transform:scale(1.24) rotate(4deg);filter:contrast(3)}}
+#touch{position:fixed;inset:auto 10px 18px;display:none;justify-content:space-between}#touch button{touch-action:none;padding:9px}body{touch-action:none}@media(pointer:coarse){#touch{display:flex}footer{display:none}#menu{touch-action:pan-y}}
+@media(max-width:600px){h1{font-size:24vw}#menu{background:linear-gradient(90deg,#060406dc,#0003)}small{font-size:10px}}
+
+#settings{width:min(360px,87vw);background:#0e0b0de0;border:1px solid #fff3;padding:12px 15px;font:bold 11px monospace;text-transform:uppercase;letter-spacing:1.3px}
+#settings label,#settings button{background:none;padding:0;font:inherit;letter-spacing:inherit;border:0}
+#settings div{display:flex;justify-content:space-between;align-items:center}
+#settings output{color:#ff7663;font-variant-numeric:tabular-nums}
+#settings button{color:#c9bbb3;text-decoration:underline;text-underline-offset:3px}
+#sens{display:block;width:100%;margin:7px 0 9px;cursor:pointer;touch-action:none}
+#settings input{accent-color:#ff4937}
+#dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,transparent 28%,#46000080 72%,#180000 97%)}
+@media(max-height:820px){h1{font-size:min(13vh,15vw);margin:2vh 0}footer{line-height:1.6;margin-top:1vh}#menu{padding-block:3vh}p{margin-bottom:2vh}}
+#volume{width:42%;margin:6px 0 12px;touch-action:none}#stage{font-size:11px}
+@media(max-height:930px){#menu{padding-block:2vh}h1{font-size:min(12vh,14vw);margin:2vh 0}footer{line-height:1.5;margin-top:1vh}.row{margin-bottom:6px}p{margin-bottom:1.5vh}select,label{padding:10px}}
+</style>
+<div id=dread></div><div id=shade></div>
+<div id=hud hidden><div id=stats></div><div id=goal></div><div id=dot></div><div id=prompt></div><div id=meter><div id=bar></div></div><canvas id=map width=910 height=700 hidden></canvas></div>
+<div id=touch hidden><div><button data-k=KeyA>◀</button><button data-k=KeyW>▲</button><button data-k=KeyS>▼</button><button data-k=KeyD>▶</button></div><div><button data-k=ShiftLeft>Run</button><button data-k=KeyE>E</button><button data-k=Space>⚡</button><button data-k=KeyM>M</button><button data-k=Escape>Ⅱ</button></div></div>
+<section id=menu><small>After Hours &nbsp; / &nbsp; Choose your level</small>
+<h1 id=title>AFTER<br><span>HOURS</span></h1>
+<p id=desc>Find five gold keys. Reach a marked exit.<br>Whatever you hear, keep moving.</p>
+<div class=row id=levels><select aria-label="Level" id=stage><option>01 · Main House + East Wing</option><option>02 · Cold Storage</option><option>03 · The Labyrinth</option></select></div><div class=row id=options><select id=mode aria-label=Difficulty><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Explore</option></select><label for=file id=photo>Change face</label><input hidden id=file type=file accept="image/*"></div>
+<div class=row><button id=go>START RUN <span>⟶</span></button><button id=reset hidden>End run</button></div>
+<div id=settings>
+<div><label for=sens>Mouse sensitivity</label><output for=sens id=amount>100%</output></div>
+<input id=sens type=range min=10 max=300 step=5 value=100>
+<div><label for=volume>Master volume</label><input type=range min=0 max=100 value=75 id=volume><output id=loud for=volume>75%</output></div><div><label><input id=music type=checkbox checked> Music · B</label><button id=standard>Reset to 100%</button></div></div><footer><b>WASD</b> move · <b>Mouse</b> look · <b>Shift</b> sprint<br><b>E</b> collect · <b>F</b> light · <b>Ctrl</b> crouch · <b>M</b> map<br><b>Space</b> stun nearby enemy · <b>Esc</b> pause<br><b id=record></b><br><a id=download href=AfterHours.zip download>Download game & source ↓</a></footer></section>
+<img id=jump hidden>
+<script src=three.min.js></script><script src=portrait.js></script><script src=score.js></script><script src=game.js></script></html>
