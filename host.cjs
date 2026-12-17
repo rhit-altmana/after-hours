@@ -9,7 +9,7 @@ function drop(room,id){
 }
 function session(data){
  const {code,op}=data
- if(typeof code!=='string'||!/^[123][A-Z2-9]{6}$/.test(code))throw Error('Invalid code')
+ if(typeof code!=='string'||!/^[1234][A-Z2-9]{6}$/.test(code))throw Error('Invalid code')
  if(op==='host'){
   if(rooms.size>=8||rooms.has(code))throw Error('Room unavailable')
   rooms.set(code,{code,members:new Map()})

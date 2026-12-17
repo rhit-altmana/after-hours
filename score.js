@@ -17,7 +17,7 @@ function startScore(ac,bus){
   p.pan.value=pan;p.connect(out);filter.type='bandpass';filter.frequency.value=f;filter.Q.value=q
   n.buffer=hiss;n.loop=true;n.connect(filter).connect(v);n.start();return {volume:v.gain,freq:filter.frequency}
  }
- const air=wind(roomTone,[270,560,185][stage],1.6,-.38),vent=wind(roomTone,970,6,.53)
+ const air=wind(roomTone,[270,560,185,340][stage],1.6,-.38),vent=wind(roomTone,970,6,.53)
  function osc(freq,type,pan,out){
   let o=ac.createOscillator(),p=ac.createStereoPanner(),v=gain(p)
   o.frequency.value=freq;o.type=type;p.pan.value=pan;p.connect(out);o.connect(v)
@@ -29,7 +29,7 @@ function startScore(ac,bus){
   a.vol.setValueAtTime(.00001,t);a.vol.linearRampToValueAtTime(v,t+attack);a.vol.exponentialRampToValueAtTime(.00001,t+d)
   a.o.start(t);a.o.stop(t+d+.04)
  }
- const base=[55,49,61.735][stage],hz=n=>base*2**(n/12)
+ const hz=n=>[55,49,61.735,46.25][stage]*2**(n/12)
  const drones=[0,.09,7,13,19.08].map((n,i)=>{let a=osc(hz(n),i===0?'triangle':'sine',(i-2)*.32,music);a.o.start();return a})
  let playing=false,enabled=false,next=0,beat=0,scare=0,pattern=-1
  function haunt(t){
@@ -53,13 +53,17 @@ function startScore(ac,bus){
  }
  function tick(){
   const t=ac.currentTime,active=state==='play',on=active&&$('music').checked
+  if(active&&!playing){
+   air.freq.setTargetAtTime([270,560,185,340][stage],t,.18)
+   drones.forEach(({o},i)=>o.frequency.setTargetAtTime(hz([0,.09,7,13,19.08][i]),t,.14))
+  }
   if(active!==playing){
    playing=active;roomTone.gain.setTargetAtTime(active?.72:0,t,.11)
    next=t+.03;beat=0;scare=t+3+Math.random()*3
   }
   if(enabled!==on){enabled=on;music.gain.setTargetAtTime(on?.61:0,t,.1)}
   if(!active)return
-  let fear=diff===3||stun>0?0:Math.max(0,1-dist(player,enemy)/32)
+  let fear=diff===3||stun>0?0:Math.max(0,1-dist(cam.position,enemy)/32)
   if(t>=scare){if(fear<.8)haunt(t+.02);scare=t+5+Math.random()*8}
   if(next<t)next=t+.02
   while(next<t+.14){

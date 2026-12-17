@@ -5,27 +5,51 @@ const isGuest=()=>net.role==='guest'
 const team=()=>net.role!=='solo'
 const colors=['#ffa55b','#72eeea','#f891c8','#b7ed70']
 const models=[]
-function avatar(id){
+function avatar(id,style){
  const group=new T.Group(),coat=mat(colors[id]),ink=mat('#252531')
  scene.add(group)
  mesh(group,new T.CylinderGeometry(.46,.37,1.95,8),coat,0,3.66,0)
  mesh(group,new T.SphereGeometry(.51,12,10),ink,0,5.02,0)
  mesh(group,new T.BoxGeometry(.64,.15,.15),mat('!'+colors[id]),0,5,-.44)
- let legs=[]
+ const cap=mat(['#362b28','#e3b445','#516978','#ccc6aa'][style])
+ if(style===0){
+  mesh(group,new T.CylinderGeometry(.44,.54,.35,14),coat,0,5.37,0)
+  mesh(group,new T.BoxGeometry(.87,.09,.57),ink,0,5.21,-.47)
+ }else if(style===1){
+  mesh(group,new T.SphereGeometry(.57,12,8),cap,0,5.24,0).scale.y=.63
+  mesh(group,new T.CylinderGeometry(.66,.66,.09,16),cap,0,5.19,0)
+  for(let x of [-.21,.21])mesh(group,new T.BoxGeometry(.12,1.55,.09),cap,x,3.77,-.38)
+ }else if(style===2){
+  mesh(group,new T.SphereGeometry(.65,12,10),cap,0,4.98,.22).scale.y=1.18
+  mesh(group,new T.BoxGeometry(1.1,1.45,.52),cap,0,3.7,.53)
+  mesh(group,new T.CylinderGeometry(.55,.6,.29,12),ink,0,4.56,0)
+ }else{
+  mesh(group,new T.CylinderGeometry(.39,.52,.55,12),cap,0,5.39,0)
+  mesh(group,new T.SphereGeometry(.19,8,8),coat,0,5.77,0)
+  mesh(group,new T.CylinderGeometry(.59,.51,.31,12),cap,0,4.59,0)
+  mesh(group,new T.BoxGeometry(.22,1.27,.15),cap,.23,3.86,-.39)
+ }
+ let arms=[],legs=[]
  for(let side of [-1,1]){
   let leg=joint(group,side*.22,2.73,0)
   segment(leg,[0,0,0],[0,-2.65,0],.21,.15,ink);legs.push(leg)
-  segment(group,[side*.52,4.38,0],[side*.6,3.22,-.32],.18,.14,coat)
+  let arm=joint(group,side*.52,4.38,0);arms.push(arm)
+  segment(arm,[0,0,0],[side*.11,-1.55,-.32],.18,.14,coat)
+  mesh(arm,new T.SphereGeometry(.17,8,8),ink,side*.11,-1.62,-.32)
  }
  let tag=new T.Sprite(new T.SpriteMaterial({map:sign('P'+(id+1),'#131722',colors[id]).map,transparent:true}))
- group.add(tag);tag.position.y=6.05;tag.scale.set(1.3,.52,1)
- return {group,legs,phase:0}
+ group.add(tag);tag.position.y=6.45;tag.scale.set(1.3,.52,1)
+ return {group,legs,arms,phase:0,style}
 }
 function renderCrew(dt){
  for(let i=0;i<4;i++){
   let a=net.actors[i],m=models[i]
-  if(!net.live||state!=='play'||!a||i===net.id||dist(player,a)<1.15){if(m)m.group.visible=false;continue}
-  if(!m)m=models[i]=avatar(i)
+  if(!net.live||state!=='play'||!a||i===net.id||dist(cam.position,a)<1.15||time-departures[i]>1.25){if(m)m.group.visible=false;continue}
+  let style=a.style||0
+  if(!m||m.style!==style){
+   if(m){scene.remove(m.group);m.group.traverse(o=>{if(o.isMesh)o.geometry.dispose();if(o.isSprite){o.material.map.dispose();o.material.dispose()}})}
+   m=models[i]=avatar(i,style)
+  }
   let g=m.group
   if(!g.visible||!m.started){g.position.set(a.x,0,a.z);m.started=true}
   g.visible=true
@@ -34,16 +58,28 @@ function renderCrew(dt){
   g.scale.y=a.c?.64:1;g.rotation.y=a.y
   m.phase+=dt*10
   m.legs[0].rotation.x=Math.min(.46,shift)*Math.sin(m.phase)
+  let swing=Math.sin(m.phase),bounce=Math.abs(swing)
+  g.rotation.z=0
+  if(a.dance){
+   g.position.y=level(a.x,a.z)+.33*bounce;g.rotation.z=.17*swing;g.rotation.y+=.6*Math.cos(m.phase)
+   m.legs[0].rotation.x=.72*swing
+  }
+  m.arms.forEach((arm,j)=>{arm.rotation.z=a.dance?(j?1:-1)*(1.9+swing*.78):0;arm.rotation.x=a.dance?.56*swing:(j?1:-1)*m.legs[0].rotation.x})
   m.legs[1].rotation.x=-m.legs[0].rotation.x
+  if(departures[i]!=null){
+   let k=Math.min(1,(time-departures[i])/1.25),exit=nearestExit(a)
+   g.position.set(a.x+(exit.x-a.x)*k,level(a.x,a.z)-5.6*k*k,a.z+(exit.z-a.z)*k)
+   g.rotation.x=-.33*k
+  }else g.rotation.x=0
  }
 }
-function localPose(){return {x:player.x,z:player.z,y:yaw,c:!!(held.ControlLeft||held.KeyC),run:!!((held.ShiftLeft||held.ShiftRight)&&(held.KeyW||held.KeyS||held.KeyA||held.KeyD)&&!exhausted&&!held.KeyC&&!held.ControlLeft)}}
+function localPose(){return {style:$('outfit').selectedIndex,dance:dancing,pitch,x:player.x,z:player.z,y:yaw,c:!!(held.ControlLeft||held.KeyC),run:!!((held.ShiftLeft||held.ShiftRight)&&(held.KeyW||held.KeyS||held.KeyA||held.KeyD)&&!exhausted&&!held.KeyC&&!held.ControlLeft)}}
 function validPose(p){return p&&[p.x,p.z,p.y].every(Number.isFinite)&&p.x>0&&p.x<90&&p.z>0&&p.z<69&&clear(p.x,p.z,.54)}
 function sendAll(data){for(let p of net.peers.values())p.send(data)}
 function crewUI(){
  let n=isGuest()?Object.keys(net.actors).length:net.peers.size+1
  $('crew').textContent=team()?('P'+(net.id+1)+'  /  '+n+' of 4'+(net.code?'  •  '+net.code:'  •  Direct LAN')+(isGuest()?'\nWaiting for the host.':'')):''
- $('stage').disabled=team();$('mode').disabled=isGuest()
+ $('stage').disabled=isGuest();$('mode').disabled=isGuest()
  $('go').disabled=isGuest()&&state!=='pause'||net.role==='host'&&!net.peers.size
  $('go').title=$('go').disabled?'Waiting for the crew':''
  $('multi').textContent=team()?'Crew • '+n+'/4':'LAN co-op'
@@ -51,7 +87,7 @@ function crewUI(){
  $('host').disabled=$('join').disabled=team()||!!broker
  $('invite').disabled=isGuest()||net.peers.size>=3||net.live
  $('accept').disabled=team()
- $('multi').hidden=state==='pause'
+ $('multi').hidden=state==='pause';$('reset').textContent=isGuest()?'Leave room':team()?'Back to lobby':'End run'
 }
 let broker=null,pending=null
 function leaveRoom(msg=''){
@@ -79,14 +115,16 @@ function wire(link,hosting){
   if(!net.live)return
   if(m.t==='pause'&&state==='play'){pauseCrew();return}
   if(m.t==='resume'&&state==='pause'){$('controls').close();resumeCrew();return}
-  if(state!=='play'||!validPose(m.p))return
-  let p=m.p;net.actors[id]={x:p.x,z:p.z,y:p.y,c:!!p.c,run:!!p.run}
+  if(state!=='play'||departures[id]!=null||!validPose(m.p))return
+  let p=m.p;net.actors[id]={x:p.x,z:p.z,y:p.y,c:!!p.c,run:!!p.run,style:[1,2,3].includes(p.style)?p.style:0,dance:!!p.dance,pitch:Number.isFinite(p.pitch)?Math.max(-1.34,Math.min(1.34,p.pitch)):0}
   if(m.t==='take')takeKey(p,m.i)
-  if(m.t==='pulse')pulseAt(p)
+  if(m.t==='shot')shoot(net.actors[id],id)
+  if(m.t==='door')useDoor(p)
+  if(m.t==='lure')dropLure(p)
  }
  link.lost=()=>{
   if(net.peers.get(id)!==link)return
-  net.peers.delete(id);delete net.actors[id]
+  net.peers.delete(id);delete net.actors[id];delete departures[id]
   if(!hosting||!net.peers.size&&net.live){leaveRoom('Connection lost. Create or join a new room.');return}
   if(!net.live)broadcastLobby()
   report('P'+(id+1)+' disconnected.')
@@ -97,12 +135,11 @@ function wire(link,hosting){
 }
 function quick(hosting){
  let code=hosting?String(stage+1)+Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join(''):$('code').value.trim().toUpperCase()
- if(!/^[123][A-Z2-9]{6}$/.test(code))return report('Enter the 7-character code from the host.')
- if(+code[0]!==stage+1)return report('Select level 0'+code[0]+' in the main menu, then rejoin.')
+ if(!/^[1234][A-Z2-9]{6}$/.test(code))return report('Enter the 7-character code from the host.')
  if(document.documentElement?.dataset.local)return localRoom(hosting,code)
  if(!window.Peer||!window.RTCPeerConnection)return report('Use Direct LAN pairing below.')
  report('Contacting the room service…')
- let b=broker=new Peer(hosting?'mh2-v3-'+code:'mh2-guest-'+Array.from(crypto.getRandomValues(new Uint32Array(3)),n=>n.toString(36)).join(''),{secure:true})
+ let b=broker=new Peer(hosting?'mh2-v4-'+code:'mh2-guest-'+Array.from(crypto.getRandomValues(new Uint32Array(3)),n=>n.toString(36)).join(''),{secure:true})
  crewUI()
  let expired=setTimeout(()=>{if(b===broker&&!net.code)leaveRoom('Connection timed out. Try Direct LAN pairing below, or use host.cjs from the download.')},28000)
  function attach(conn){
@@ -112,8 +149,8 @@ function quick(hosting){
  }
  b.on('open',()=>{
   if(b!==broker)return
-  if(hosting){clearTimeout(expired);net.role='host';net.code=code;report('Room '+code+' · Share this code with your crew on level 0'+(stage+1)+'.');crewUI()}
-  else attach(b.connect('mh2-v3-'+code,{reliable:true,serialization:'json'}))
+  if(hosting){clearTimeout(expired);net.role='host';net.code=code;report('Room '+code+' · Share this code with your crew.');crewUI()}
+  else attach(b.connect('mh2-v4-'+code,{reliable:true,serialization:'json'}))
  })
  b.on('connection',c=>hosting?attach(c):c.close())
  b.on('error',err=>{if(b!==broker)return
@@ -146,7 +183,6 @@ async function pair(kind){
    let str=$('signal').value.trim()
    if(str.length>32000)throw Error()
    let msg=JSON.parse(atob(str))
-   if(msg.level!==stage) return report('Use the same level as the host.')
    if(msg.type!==(kind==='reply'?'offer':'answer'))throw Error()
    desc={type:msg.type,sdp:msg.sdp}
   }
@@ -164,7 +200,7 @@ async function pair(kind){
   if(!sdp.includes('a=candidate:')){report('No LAN network found. Enable local network access and try again.');return}
   $('signal').value=btoa(JSON.stringify({level:stage,type,sdp}))
   report(desc?'Copy this reply back to the host. Keep this tab open.':'Send this invite to one guest. Replace the text with their reply and choose Apply reply.')
- }catch(e){report('Pairing text invalid or expired. Start with a fresh invite on the same level.')}
+ }catch(e){report('Pairing text invalid or expired. Start with a fresh invite.')}
 }
 $('host').onclick=()=>quick(true);$('join').onclick=()=>quick(false)
 $('invite').onclick=()=>pair('offer');$('accept').onclick=()=>pair('reply');$('answer').onclick=()=>pair('finish')
@@ -173,7 +209,7 @@ $('leave').onclick=()=>leaveRoom()
 $('multi').onclick=()=>{audioReady();crewUI();room.showModal()}
 function packet(){
  net.actors[0]=localPose()
- return {t:'world',actors:net.actors,enemy,time,count,stun,cool,travelYaw,monsterPace,outage,keys:keys.map(k=>k.visible)}
+ return {t:'world',stage,departures,opened,crawl,lure,shots,actors:net.actors,enemy,time,count,stun,travelYaw,monsterPace,outage,keys:keys.map(k=>k.visible)}
 }
 function startCrew(){
  if(net.role!=='host')return
@@ -204,11 +240,12 @@ function endCrew(result,who=0){
 function receive(m){
  if(m.t==='reject')return leaveRoom('Room full or run in progress.')
  if(m.t==='hello'){
-  if(stage!==m.stage)return leaveRoom('Choose the same level as your host.')
+  switchMap(m.stage)
   net.id=m.id;net.code=m.code;net.actors=m.actors;$('mode').selectedIndex=m.diff
-  report('Connected as P'+net.id+'. Waiting for the host to start.');crewUI();return
+  report('Connected as P'+(net.id+1)+'. Waiting for the host to start.');crewUI();return
  }
  if(m.t==='start'){
+  switchMap(m.stage)
   room.close();$('controls').close();$('mode').selectedIndex=m.diff
   net.live=true;beginRun(false)
   keys.forEach((k,i)=>{let [x,z]=m.locations[i];k.position.set(x,level(x,z)+3,z)})
@@ -219,7 +256,7 @@ function receive(m){
  if(!['world','start','end'].includes(m.t))return
  if(m.count>count)chime()
  if(m.stun>stun+1)tone(1240,60,.51,.13,'triangle')
- net.actors=m.actors;enemy=m.enemy;time=m.time;count=m.count;stun=m.stun;cool=m.cool;travelYaw=m.travelYaw;monsterPace=m.monsterPace;outage=m.outage
+ net.actors=m.actors;enemy=m.enemy;time=m.time;count=m.count;stun=m.stun;crawl=m.crawl;lure=m.lure;shots=m.shots;departures=m.departures;setDoors(m.opened);travelYaw=m.travelYaw;monsterPace=m.monsterPace;outage=m.outage
  keys.forEach((k,i)=>k.visible=!!m.keys[i])
  if(m.t==='end')endCrew(m.result,m.who)
 }
@@ -228,26 +265,13 @@ function canTake(p,k){
  return k?.visible&&dist(p,k.position)<3.85&&[.2,.4,.6,.8].every(t=>clear(p.x+(k.position.x-p.x)*t,p.z+(k.position.z-p.z)*t,.13))
 }
 function takeKey(p,i){
- if(!Number.isInteger(i)||!canTake(p,keys[i]))return
+ if(!Number.isInteger(i)||stage===3&&i!==opened||!canTake(p,keys[i]))return
  if(isGuest())return sendAll({t:'take',p:localPose(),i})
  keys[i].visible=false;count++;chime()
 }
-function pulseAt(p){
- if(diff===3||cool>0)return
- if(isGuest())return sendAll({t:'pulse',p:localPose()})
- if(dist(p,enemy)<12){stun=2.6;cool=13;tone(1240,60,.51,.13,'triangle')}else tone(130,90,.14,.06)
-}
 function runners(){
- return net.live?{...net.actors,[net.id]:localPose()}:{0:localPose()}
-}
-function huntPath(){
- let best=Infinity,steps=[]
- for(let p of Object.values(runners())){
-  let trail=route(enemy,p)
-  let score=(trail.length||dist(p,enemy)*2)*(p.c?1.5:p.run?.72:1)
-  if(score<best){best=score;steps=trail}
- }
- return steps
+ let all=net.live?{...net.actors,[net.id]:localPose()}:{0:localPose()}
+ return Object.fromEntries(Object.entries(all).filter(([id])=>departures[id]==null))
 }
 setInterval(()=>{
  if(!net.live||state!=='play')return
