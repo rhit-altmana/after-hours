@@ -461,7 +461,7 @@ function record(){
 }
 $('mode').onchange=()=>{record();if(net.role==='host')broadcastLobby()};
 function screen(s){
- state=s;wheel=full=false;$('outfits').hidden=s==='pause';$('hotkeys').hidden=s==='pause';scoreTick?.();held={};let active=s=='play';$('menu').hidden=active||s=='shock';$('hud').hidden=$('touch').hidden=!active;$('map').hidden=true;$('jump').hidden=s!='shock';
+ state=s;wheel=full=false;$('classCard').hidden=s==='pause';$('outfits').hidden=s==='pause';$('hotkeys').hidden=s==='pause';scoreTick?.();held={};let active=s=='play';$('menu').hidden=active||s=='shock';$('hud').hidden=$('touch').hidden=!active;$('map').hidden=true;$('jump').hidden=s!='shock';
  turnLeft=turnUp=pendingX=pendingY=quickTurn=0;crewUI();if(active){if(dyingVoice){dyingVoice.pause();dyingVoice=null}return;}
  if(s==='shock'){if(document.pointerLockElement)document.exitPointerLock();return;}
  if(s!=='dead'&&dyingVoice){dyingVoice.pause();dyingVoice=null}
@@ -469,7 +469,7 @@ function screen(s){
  $('levels').hidden=$('options').hidden=$('players').hidden=$('voiceStatus').hidden=s=='pause';$('reset').hidden=s!='pause';
  $('title').innerHTML=({home:'AFTER<br><span>HOURS</span>',pause:'RUN<br><span>PAUSED</span>',dead:'CAUGHT',win:'YOU<br><span>ESCAPED</span>'})[s]||'';
  $('go').innerHTML=(s=='pause'?'RESUME':s=='home'?'START RUN':'PLAY AGAIN')+' <span>⟶</span>';
- $('desc').innerHTML=s=='home'?(stage===3?'One key per sector. Open each gate with E.<br>All five gates lead to the north exit.':'Recover five keys. Everyone must get out.<br>Stay quiet. He follows the noise.'):(count+' / 5 keys &nbsp; · &nbsp; '+time.toFixed(1)+' seconds<br>'+(s=='pause'?(net.live?'Crew paused. Any player can resume.':'Tab opens the floor plan. V opens gear.'):s=='win'?'You made it out. Try another level.':'Listen for breathing. Aim low when he crawls.'));record()
+ $('desc').innerHTML=s=='home'?(stage===3?'Unlock five gates. Power the sector 2 relay.<br>Get everyone to the north exit.':'Find five keys and restore power at the relay.<br>Everyone must make it out.'):(count+' / 5 keys &nbsp; · &nbsp; '+time.toFixed(1)+' seconds<br>'+(s=='pause'?(net.live?'Crew paused. Any player can resume.':'Tab opens the floor plan. V opens gear.'):s=='win'?'You made it out. Try another level.':'Listen for breathing. Aim low when he crawls.'));record()
 }
 $('reset').onclick=()=>{if(isGuest())leaveRoom();else endCrew('home')};
 function audioReady(){
@@ -494,26 +494,28 @@ function beginRun(user){
 }
 function action(k){
  if(state!='play')return;
+ if(busy(net.id)&&k!=='KeyB')return taskKey(busy(net.id),k)
  if(k=='KeyB'){$('music').checked=!$('music').checked;scoreTick?.()}
 
  if(k==='KeyQ')quickTurn=pi
- if(k==='KeyR'){pitch=0;pendingY=turnUp=0}
+ if(k==='KeyX'){pitch=0;pendingY=turnUp=0}
  if(k==='Escape')pauseCrew()
  if(k==='KeyM'){mini=!mini;full=false}
  if(k==='Tab'){full=!full;wheel=false}
  if(escaped())return
+ if(k==='KeyR')return reloadKey()
  if(k==='KeyG')dancing=!dancing
  if(k==='KeyV'){if(wheel)selectGear(highlight);else{wheel=true;highlight=gear;wx=wy=0;full=false;pendingX=pendingY=0}}
  if(/^Digit[1-4]$/.test(k))selectGear(+k[5]-1)
  if(wheel&&k.startsWith('Arrow'))highlight=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k)
  if(k==='Space'||k==='Enter')useGear()
  if(k=='KeyF'){flash=!flash;tone(170,60,.08,.08)}
- if(k==='KeyE'){if(near)takeKey(player,keys.indexOf(near));else useDoor(player)}
+ if(k==='KeyE'){if(near)takeKey(player,keys.indexOf(near));else if(nearSite)work(nearSite,'open');else useDoor(player)}
 }
 const inputMode=$('inputMode')
 try{inputMode.value=localStorage.getItem('afterhours.input')||'pad'}catch{}
 function selectInput(){
- $('tip').textContent=({pad:'Swipe to look. Two-finger scrolling also turns. Arrow keys work while moving. Q turns 180°. R centers your view.',mouse:'Move to look. Click the game to capture the cursor. Q turns around. R levels your view.',keys:'Use WASD to move and all four arrows to look. Tap Q for a half turn or R to level your view.'})[inputMode.value]
+ $('tip').textContent=({pad:'Swipe to look. Two-finger scrolling also turns. Arrow keys work while moving. Q turns 180°. X centers your view.',mouse:'Move to look. Click the game to capture the cursor. Q turns around. X levels your view.',keys:'Use WASD to move and all four arrows to look. Tap Q for a half turn or X to level your view.'})[inputMode.value]
  try{localStorage.setItem('afterhours.input',inputMode.value)}catch{}
 }
 inputMode.onchange=selectInput;selectInput()
@@ -535,9 +537,9 @@ function steer(dt,down){
  look(pendingX*ease,pendingY*ease)
  pendingX*=1-ease;pendingY*=1-ease
 }
-onkeydown=e=>{if(state!='play')return;e.preventDefault();held[e.code]=true;if(!e.repeat)action(e.code)};
+onkeydown=e=>{if(state!='play')return;e.preventDefault();if(!busy(net.id))held[e.code]=true;if(!e.repeat)action(e.code)};
 onkeyup=e=>delete held[e.code];onblur=()=>{held={};if(state=='play'&&!net.live)pauseCrew()};
-document.onpointerlockchange=()=>{if(state=='play'&&!document.pointerLockElement&&document.hasFocus())pauseCrew()};
+document.onpointerlockchange=()=>{if(state=='play'&&!document.pointerLockElement&&document.hasFocus()&&!busy(net.id))pauseCrew()};
 const slider=$('sens')
 let sensitivity=1
 function adjust(){
@@ -593,6 +595,7 @@ function atmosphere(home){
  if(hunting&&flash&&stun<=0)torch.intensity*=1-.22*fear*pulse
 }
 onmousemove=e=>{
+ if(busy(net.id))return
  if(wheel){
   if(document.pointerLockElement)wheelMotion(e.movementX,e.movementY)
   else{wx=wy=0;wheelMotion(e.clientX-innerWidth/2,e.clientY-innerHeight/2)}
@@ -603,6 +606,7 @@ onmousemove=e=>{
  else{pendingX+=Math.max(-190,Math.min(190,e.movementX))*1.45;pendingY+=Math.max(-160,Math.min(160,e.movementY))*.95}
 }
 window.addEventListener('wheel',e=>{
+ if(busy(net.id))return
  if(wheel){e.preventDefault();wheelMotion(e.deltaX,e.deltaY);return}
  if(state!=='play'||inputMode.value!=='pad')return
  e.preventDefault()
@@ -611,12 +615,12 @@ window.addEventListener('wheel',e=>{
  pendingY+=Math.max(-100,Math.min(100,e.deltaY*m))*.7
 },{passive:false})
 r.domElement.onclick=e=>{
- if(state!=='play'||e.pointerType==='touch')return
- if(!document.pointerLockElement&&inputMode.value!=='keys'&&!wheel)lockLook()
+ if(state!=='play'||busy(net.id)||e.pointerType==='touch')return
+ if(!document.pointerLockElement&&inputMode.value!=='keys'&&!wheel){lockLook();return}
  useGear()
 }
 let finger;
-r.domElement.ontouchstart=e=>finger=e.changedTouches[0];r.domElement.ontouchmove=e=>{let t=e.changedTouches[0];if(finger)look(2*(t.clientX-finger.clientX),2*(t.clientY-finger.clientY),1);finger=t};
+r.domElement.ontouchstart=e=>finger=e.changedTouches[0];r.domElement.ontouchmove=e=>{let t=e.changedTouches[0];if(finger&&!busy(net.id))look(2*(t.clientX-finger.clientX),2*(t.clientY-finger.clientY),1);finger=t};
 document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held[k]=true;action(k)};b.onpointerup=b.onpointercancel=()=>delete held[k]});
 let mapTime=-1,lastFull=false
 function drawMap(){
@@ -649,14 +653,15 @@ function drawMap(){
   c.fillStyle='#72ffb8';for(let p of exits)c.fillText('EXIT',p.x,Math.max(1.6,p.z))
  }
  function dot(p,color){c.fillStyle=color;c.beginPath();c.arc(p.x,p.z,full?.84:1.04,0,7);c.fill()}
- if(diff!=3)dot(enemy,'#ff3631')
+ markSites(c)
+ if(diff!=3&&radar())dot(enemy,'#ff3631')
  if(net.live)for(let [i,a] of Object.entries(net.actors))if(+i!==net.id&&departures[i]==null)dot(a,colors[i])
  if(!escaped()){dot(player,'white');c.translate(player.x,player.z);c.rotate(-yaw);c.fillStyle='white';c.fillRect(-.23,-2.3,.46,2.3)}
 }
 function play(dt){
- time+=dt;if(!isGuest())stun-=dt;let down=k=>+!!held[k] * +!escaped(),f=down('KeyW')-down('KeyS'),u=down('KeyD')-down('KeyA'),h=Math.hypot(f,u),crouch=held.ControlLeft||held.KeyC,run=h&&!crouch&&(held.ShiftLeft||held.ShiftRight)&&!exhausted;
+ time+=dt;if(!isGuest())stun-=dt;let working=busy(net.id);runSystems();let down=k=>+!!held[k] * +!escaped() * +!working,f=down('KeyW')-down('KeyS'),u=down('KeyD')-down('KeyA'),h=Math.hypot(f,u),crouch=held.ControlLeft||held.KeyC,run=h&&!crouch&&(held.ShiftLeft||held.ShiftRight)&&!exhausted;
  if(h)dancing=false
- if(!escaped())steer(dt,down);
+ if(!escaped()&&!working)steer(dt,down);
  let s=Math.sin(yaw),c=Math.cos(yaw),v=dt*(run?14:crouch?4:8)/(h||1);
  move(player,(u*c-f*s)*v,(-f*c-u*s)*v);
  energy=Math.max(0,Math.min(1,energy+dt*(run?-.24:.145)));if(!energy)exhausted=true;if(energy>.29)exhausted=false;
@@ -666,10 +671,14 @@ function play(dt){
  cam.position.set(player.x,eye+.055*Math.sin(bob),player.z);cam.rotation.set(pitch,yaw,0);torch.intensity=stun>2.32?650:flash?125:0;
  if(progressExit())return
  near=keys.find((k,i)=>(stage!==3||i===opened)&&canTake(player,k))
+ nearSite=stations.find(s=>s.step<4&&reachable(player,s))
  let exit=dist(player,nearestExit(player))<2.75,door=doors[opened],safe=escaped(),d=dist(player,enemy)
- $('prompt').textContent=safe?(watching>=0?'Safe  /  Watching P'+(watching+1):'Leaving…'):near?'[ E ] Take key':door&&dist(player,door)<4?(count>opened?'[ E ] Open gate '+(opened+1):'Find the sector key'):exit&&!unlocked()?'Locked • Find all keys':time<6&&isGuest()&&inputMode.value!=='keys'&&!document.pointerLockElement?'Click for look • Arrows to turn':time<5?'V  Gear   /   M  Mini   /   Tab  Map':''
- $('goal').textContent=(unlocked()?'Reach an exit':stage===3?'Sector 0'+(opened+1)+'  /  '+(count>opened?'Open gate':'Find key'):'◆ Keys  '+count+' / 5')+(net.live?'  ·  P'+(net.id+1)+'  ·  '+outCount()+'/'+rosterSize()+' out':'')
- $('stats').innerHTML=time.toFixed(1)+' s  ·  '+(['Easy','Normal','Hard','Explore'][diff])+(stun>0?'  /  Stunned':'')
+ $('prompt').textContent=safe?(watching>=0?'Safe  /  Watching P'+(watching+1):'Leaving…'):near?'[ E ] Take key':nearSite?(nearSite.owner!=null?'P'+(nearSite.owner+1)+' at work':nearSite.type==='case'?'[ E ] Supply case • +2 rounds':'[ E ] Restore exit power'):door&&dist(player,door)<4?(count>opened?'[ E ] Open gate '+(opened+1):'Find the sector key'):exit&&!unlocked()?(!powered()?'Locked • Repair the relay':'Locked • Find all keys'):time<6&&isGuest()&&inputMode.value!=='keys'&&!document.pointerLockElement?'Click for look • Arrows to turn':time<5?'3 + Space   /   Class ability     •     Tab   /   Map':''
+ if(working)$('prompt').textContent=''
+ else if(!safe&&!document.pointerLockElement&&inputMode.value!=='keys'&&!matchMedia('(pointer:coarse)').matches&&!$('prompt').textContent)$('prompt').textContent='Click to resume mouse look'
+ let goal=stage===3&&opened<5?'Sector 0'+(opened+1)+'  /  '+(count>opened?'Open gate':'Find key'):'Keys  '+count+' / 5'
+ $('goal').textContent=(unlocked()?'Reach an exit':goal+(powered()?'  •  Power on':'  •  Repair relay'))+(net.live?'  ·  P'+(net.id+1)+'  ·  '+outCount()+'/'+rosterSize()+' out':'')
+ $('stats').innerHTML=time.toFixed(1)+' s  ·  '+(['Easy','Normal','Hard','Explore'][diff])+(diff===3?'':'  /  '+(stun>0?'Stunned':huntMode))
  $('map').hidden=!full&&!mini;$('map').className=full?'full':'mini'
  if(!$('map').hidden)drawMap()
  if(!isGuest())monsterPace=0;
@@ -689,7 +698,7 @@ function play(dt){
  }
  if(d<23&&time>beat){let pan=audioBearing(d);tone(90,30,.23,.28*(1-d/23),'sine',Math.max(-1,Math.min(1,pan)));beat=time+.24+d*.032}
  if(!isGuest())for(let [id,a] of Object.entries(runners())){
-  if(dist(a,enemy)<1.85&&clear((a.x+enemy.x)/2,(a.z+enemy.z)/2,.13)){endCrew('dead',+id);return}
+  if(dist(a,enemy)<1.85&&unobstructed(a,enemy)){endCrew('dead',+id);return}
  }
  }
 }
@@ -697,9 +706,14 @@ function resize(){r.setPixelRatio(Math.min(devicePixelRatio,1.35));r.setSize(inn
 onresize=resize;resize();
 let prev=performance.now();
 function frame(now){
- let dt=Math.max(0,Math.min(.05,(now-prev)/1000));prev=now;clock+=dt;
+ // Substep motion to keep the mission clock accurate on slower displays without tunneling.
+ let elapsed=Math.max(0,Math.min(.5,(now-prev)/1000)),dt=Math.min(.05,elapsed);prev=now;clock+=elapsed;
  let attacking=state==='shock',home=state!='play'&&state!='pause'&&!attacking;
- if(state=='play'){play(dt);for(let i=0;i<opened;i++)doors[i].slide.position.y=Math.min(8.6,doors[i].slide.position.y+dt*16)}
+ if(state=='play'){
+  let n=Math.max(1,Math.ceil(elapsed/.05))
+  for(let j=0;j<n&&state==='play';j++)play(elapsed/n)
+  for(let i=0;i<opened;i++)doors[i].slide.position.y=Math.min(8.6,doors[i].slide.position.y+elapsed*16)
+ }
  if(home){
  cam.position.set(stage?5:22.45,4.7,stage?65:46.5);cam.rotation.set(-.09,.018*Math.sin(clock*.37),0);torch.intensity=33;
  cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.189,0,innerWidth,innerHeight)
@@ -712,7 +726,7 @@ function frame(now){
   if(t>1.25){screen('dead');requestAnimationFrame(frame);return}
  }
  dust.visible=home||flash;dust.position.set(cam.position.x,cam.position.y+.45*Math.sin(clock*.31),cam.position.z);dust.rotation.y=clock*.017
- showGear(dt,dist(player,enemy));renderCrew(dt);animateHunter(dt,home,attacking);
+ stationUI();showGear(dt,dist(player,enemy));renderCrew(dt);animateHunter(dt,home,attacking);
  keys.forEach((k,i)=>{if(home)k.visible=false;k.rotation.y=clock*1.8+i;k.position.y=level(k.position.x,k.position.z)+3.3+.2*Math.sin(clock*3+i)});
  atmosphere(home);
  r.render(scene,cam);requestAnimationFrame(frame)
@@ -724,14 +738,14 @@ if(location.protocol=='file:'||document.documentElement?.dataset.local)document.
 
 // Equipment, exits and pursuit. The host owns the world clock and decisions.
 let departures={},dancing=false,crawl=0,crawlUntil=0,nextCrawl=0,nextVoice=0,roam=null,roamUntil=0,alertUntil=0,lure=null,shots={},gear=0,wheel=false,highlight=0,mini=true,full=false,seenShot=-1,beep=0,watching=-1
-const gearNames=['Taser','Torch','Tracker','Decoy']
+const gearNames=['Taser','Torch','Ability']
 const nearestExit=a=>exits.reduce((e,p)=>dist(p,a)<dist(e,a)?p:e)
 const escaped=()=>departures[net.id]!=null
-const unlocked=()=>count===5&&(stage!==3||opened===5)
+const unlocked=()=>powered()&&count===5&&(stage!==3||opened===5)
 const rosterSize=()=>net.live?Object.keys(net.actors).length:1
 const outCount=()=>Object.keys(departures).length
 function resetShift(){
- mapTime=-1;setDoors(0);dancing=wheel=full=false;departures={};shots={};lure=roam=null;tracker=true;nextRing=0
+ mapTime=-1;setDoors(0);dancing=wheel=full=false;departures={};shots={};lure=roam=null;resetSystems();nextRing=0
  nextCrawl=9+rand()*8;nextVoice=4;alertUntil=roamUntil=crawl=crawlUntil=gear=beep=0;seenShot=watching=-1
  $('veil').style.opacity=0;$('wheel').hidden=true
 }
@@ -759,25 +773,6 @@ function progressExit(){
   $('veil').style.opacity=Math.max(0,1-(elapsed-1.4)*3)
  }
  return false
-}
-function huntPath(){
- let targets=Object.values(runners())
- if(!targets.length)return []
- let best=Infinity,target
- for(let p of targets){
-  let d=dist(p,enemy),score=d*(p.c?1.65:p.run?.6:1)
-  if(score<best){best=score;target=p}
- }
- if(best<18+diff*3||targets.some(p=>dist(p,enemy)<10))alertUntil=time+4+diff
- if(lure&&lure.until>time&&best>5)return route(enemy,lure)
- if(time<alertUntil)return route(enemy,target)
- // Pick a reachable patrol waypoint. Occasionally investigate a distant runner's last location.
- if(!roam||time>roamUntil||dist(enemy,roam)<1){
-  roamUntil=time+5+rand()*6
-  let options=spots.filter(p=>stage!==3||p.sector<=opened)
-  roam=rand()<.35+.09*diff?P(target.x,target.z):options[Math.floor(rand()*options.length)]
- }
- return route(enemy,roam)
 }
 function huntSpeed(dt){
  if(time>nextCrawl){crawlUntil=time+3.3+rand()*3;nextCrawl=crawlUntil+7+rand()*12}
@@ -809,36 +804,37 @@ function pant(pan,fear){
  nextVoice=time+(yell?4:2)+rand()*3
 }
 function shoot(p,id){
- if(diff===3||time<(shots[id]?.until||0))return
+ let k=kits[id]
+ if(!k||k.reload||busy(id))return
+ if(!k.loaded||!k.ammo){if(net.id===id)tell(k.ammo?'R to reload':'Empty • Find a supply case');return}
  if(isGuest())return sendAll({t:'shot',p})
  // Test the animated limbs and head against the nearest solid surface on the same ray.
  let start=new T.Vector3(p.x,id===net.id?cam.position.y:level(p.x,p.z)+(p.c?3.3:5.35),p.z)
  let dir=new T.Vector3(0,0,-1).applyEuler(new T.Euler(p.pitch,p.y,0,'YXZ'))
  let ray=new T.Raycaster(start,dir,0,23)
  monster.updateMatrixWorld(true);scenery.forEach(o=>o.updateMatrixWorld(true))
- let hit=ray.intersectObject(monster,true)[0]
+ let hit=diff===3?null:ray.intersectObject(monster,true)[0]
  let walls=ray.intersectObjects(scenery.filter(o=>!o.isSprite),true)[0]
  let success=!!hit&&hit.distance<(walls?.distance??Infinity)
- shots[id]={at:time,until:time+10,hit:success,length:success?hit.distance:Math.min(23,walls?.distance??23)}
- if(success){stun=3.1;tone(1240,60,.51,.13,'triangle')}
- else alertUntil=time+5
-}
-function dropLure(p){
- if(diff===3||time<(lure?.ready||0))return
- if(isGuest())return sendAll({t:'lure',p})
- lure={x:p.x,z:p.z,until:time+6,ready:time+22};repath=0
+ k.ammo--;k.loaded=false
+ shots[id]={at:time,hit:success,length:success?hit.distance:Math.min(23,walls?.distance??23)}
+ if(success){stun=k.boost?6:3.1;loseHunter(stun+4.5);tone(1240,60,.51,.13,'triangle')}
+ else noiseAt(p,35)
+ k.boost=false
 }
 function useGear(){
  if(wheel){selectGear(highlight);return}
- if(full||escaped())return
+ if(full||escaped()||busy(net.id))return
  if(gear===0)shoot(localPose(),net.id)
  if(gear===1)action('KeyF')
- if(gear===2){tracker=!tracker;beep=0}
- if(gear===3)dropLure(player)
+ if(gear===2)ability(localPose(),net.id)
 }
-let tracker=true,wx=0,wy=0
+let wx=0,wy=0
 function selectGear(i){
- wheel=false;gear=i;tone(295,155,.08,.05,'triangle')
+ wheel=false
+ if(i===3)return reloadKey()
+ if(myKit()?.reload&&i!==0)return tell('Reloading')
+ gear=i;tone(295,155,.08,.05,'triangle')
 }
 function wheelMotion(dx,dy){
  wx+=dx;wy+=dy
@@ -851,7 +847,7 @@ function part(i,x,y,z,w,h,d,color){
  let m=mesh(equipment[i],new T.BoxGeometry(w,h,d),mat('!'+color),x,y,z)
  return m
 }
-for(let i=0;i<4;i++){
+for(let i=0;i<3;i++){
  equipment[i].visible=false;equipment[i].scale.setScalar(.76)
  part(i,0,-.088,.035,.073,.18,.095,'#14181e').rotation.x=-.27
  part(i,-.03,-.097,.065,.083,.09,.08,'#322a28')
@@ -872,27 +868,28 @@ for(let x of [-.03,.03])part(0,x,.045,-.115,.014,.048,.068,'#a09a8b')
 part(1,0,0,0,.08,.08,.27,'#3f4140')
 part(1,0,0,-.12,.117,.117,.084,'#1a1919')
 part(1,0,.04,.066,.045,.013,.047,'#b79b66')
-for(let i of [2,3]){
+for(let i of [2]){
  part(i,0,0,0,.117,.145,.075,'#3f4240')
  part(i,0,.012,.041,.103,.098,.012,'#121419')
  part(i,-.043,.1,0,.012,.11,.02,'#222528')
 }
 let lights=Array.from({length:5},(_,j)=>part(2,(j-2)*.018,.012,.05,.012,.053,.01,['#41ebbc','#5ad356','#eacc59','#ff8133','#ff4239'][j]))
-for(let j=0;j<5;j++)part(3,0,.043-j*.015,.05,.075,.006,.009,'#998674')
-part(3,0,-.056,.05,.032,.019,.01,'#ed5942')
+const cartridge=part(0,0,-.076,.066,.077,.112,.072,'#946530')
 let decoy=mesh(scene,new T.BoxGeometry(.6,.36,.45),mat('!#ffa44a'),0,0,0);decoy.visible=false
 let nextRing=0
 function showGear(dt,d){
- let active=state==='play'&&!escaped(),shot=shots[net.id],remaining=Math.max(0,(shot?.until||0)-time)
- let signal=tracker&&diff!==3?Math.max(0,5-Math.floor(d/6)):0
+ let k=myKit(),active=state==='play'&&!escaped()&&!busy(net.id),shot=shots[net.id]
+ if(!k)return
+ gearUI(k,active)
  let recoil=shot?Math.max(0,1-(time-shot.at)*4):0
- if(shot&&seenShot!==shot.at){tone(880,56,.17,.15,'sawtooth');seenShot=shot.at}
+ if(active&&shot&&seenShot!==shot.at){tone(880,56,.17,.15,'sawtooth');seenShot=shot.at}
  for(let [i,g] of equipment.entries()){
   g.visible=active&&!wheel&&!full&&gear===i
   g.position.x=Math.min(.244,cam.aspect*.18)+Math.sin(bob*.5)*.007
   g.position.y=-.195+.008*Math.sin(bob)+.003*Math.sin(clock*3)
   g.rotation.set(.09+(i?0:.32*recoil),.36,0)
  }
+ reloadMotion(equipment[0],k)
  spark.visible=active&&gear===0&&recoil>.25
  if(spark.visible){
   let pos=spark.geometry.attributes.position
@@ -906,9 +903,7 @@ function showGear(dt,d){
   }
   pos.needsUpdate=true;spark.material.opacity=recoil
  }
- taserLamp.material=mat(remaining?'!#fe5d38':'!#64d7f5')
- lights.forEach((light,i)=>light.visible=i<signal)
- if(active&&gear===2&&signal&&time>beep){tone(430+signal*80,400,.09,.05);beep=time+1.45-signal*.235}
+ taserLamp.material=mat(k.boost?'!#a96cff':!k.loaded?'!#fe5d38':'!#64d7f5')
  decoy.visible=state==='play'&&!!lure&&time<lure.until
  if(decoy.visible){
   decoy.position.set(lure.x,level(lure.x,lure.z)+.19,lure.z)
@@ -916,17 +911,322 @@ function showGear(dt,d){
  }
  $('wheel').hidden=!wheel||!active
  if(wheel)for(let i=0;i<4;i++)$('slot'+i).className=i===highlight?'chosen':''
- let label=[diff===3?'Explore':remaining?Math.ceil(remaining)+'s':'Ready',flash?'On':'Off',tracker?signal+' / 5':'Off',lure&&time<lure.ready?Math.ceil(lure.ready-time)+'s':'Ready'][gear]
- $('kit').textContent=active?(dancing?'G · Dancing   /   ':'')+(gear+1)+'  '+gearNames[gear]+'  ·  '+label+'    /    V  Gear':''
  $('dot').hidden=full||wheel||!active
  $('dot').style.boxShadow='0 0 0 '+(5+recoil*27)+'px rgba(152,223,255,'+(.18+recoil*.48)+')'
- $('feedback').textContent=active&&shot&&time-shot.at<1.1?shot.hit?'Stunned':'Miss':''
+ $('feedback').textContent=!active?'':shot&&time-shot.at<1.1?shot.hit?'Stunned':'Miss':time<noticeUntil?notice:''
 }
 for(let i=0;i<4;i++)$('slot'+i).onpointerdown=e=>{if(e.pointerType==='touch')selectGear(i)}
+// The host locks each player's kit at round start. Ammo includes the loaded cartridge.
+const jobs=[
+ {name:'Runner',tool:'Decoy',uses:3,seconds:12,info:'Drop a noisy beacon to draw him away for 12s.'},
+ {name:'Miner',tool:'Metal scan',uses:4,seconds:12,info:'Track the closest available key by direction and distance for 12s.'},
+ {name:'Scout',tool:'Radar',uses:4,seconds:12,info:'Reveal the hunter on everyone’s map for 12s.'},
+ {name:'Alpine',tool:'Overload',uses:2,seconds:0,info:'Charge your next shot for a 6s stun. Misses use the charge.'}
+]
+const capacity=style=>style===3?5:2
+const safeStyle=n=>[1,2,3].includes(n)?n:0
+function freshKit(style){
+ style=safeStyle(style)
+ return {style,ammo:capacity(style),loaded:true,reload:0,uses:jobs[style].uses,until:0,boost:false}
+}
+let kits={},notice='',noticeUntil=-1,clickStage=-1
+const myKit=()=>kits[net.id]
+function tell(msg){notice=msg;noticeUntil=time+1.8}
+function startReload(id){
+ const k=kits[id]
+ if(!k||k.reload||k.loaded||!k.ammo||busy(id))return
+ if(isGuest())return sendAll({t:'load',p:localPose()})
+ k.reload=time+5
+}
+function reloadKey(){
+ let k=myKit()
+ if(!k||busy(net.id))return
+ selectGear(0)
+ if(k.loaded)return tell('Already loaded')
+ if(!k.ammo)return tell('Empty • Find a supply case')
+ startReload(net.id)
+}
+function ability(p,id){
+ const k=kits[id]
+ if(!k||busy(id)||k.reload)return
+ const deny=m=>{if(id===net.id)tell(m)}
+ if(!k.uses)return deny('No uses left')
+ if(k.until>time||k.boost)return deny('Already active')
+ if(k.style===2&&radar())return deny('Crew radar already active')
+ if(diff===3&&k.style!==1)return deny('No hunter in Explore')
+ if(k.style===0&&lure?.until>time)return deny('Beacon already active')
+ if(k.style===1&&!scanTarget(p))return deny('No accessible keys')
+ if(k.style===3&&!k.loaded)return deny('Load the taser first')
+ if(isGuest())return sendAll({t:'ability',p})
+ k.uses--;k.until=time+jobs[k.style].seconds
+ if(k.style===0){lure={x:p.x,z:p.z,until:k.until};repath=0}
+ if(k.style===3){k.boost=true;if(id===net.id)selectGear(0)}
+}
+function scanTarget(p){
+ return keys.filter((k,i)=>k.visible&&(stage!==3||i===opened)).map(k=>k.position).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+}
+function radar(){return Object.values(kits).some(k=>k.style===2&&k.until>time)}
+function bearing(target){
+ let angle=Math.atan2(target.x-player.x,player.z-target.z)+yaw
+ return ['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle*4/pi)%8+8)%8]
+}
+let lastUses=null
+function gearUI(k,active){
+ let job=jobs[k.style],left=Math.ceil(k.until-time),scan=left>0&&(k.style===1||k.style===2)
+ if(lastUses!==k.uses){
+  if(lastUses!=null&&k.uses<lastUses){
+   tone(380,920,.21,.08)
+   if(k.boost)tell('Overload armed')
+  }
+  lastUses=k.uses
+ }
+ if(k.boost&&gear===2)selectGear(0)
+ let target=scan?(k.style===1?scanTarget(player):enemy):null
+ let d=target?dist(player,target):Infinity,signal=target?Math.max(1,5-Math.floor(d/8)):0
+ if(active&&signal&&time>beep){tone(410+signal*87,400,.09,.046);beep=time+Math.min(1.32,.16+d*.03)}
+ lights.forEach((l,i)=>l.visible=i<signal)
+ const ammo=k.ammo+' / '+capacity(k.style)
+ let stateText=!k.ammo?'Empty':k.reload?'Loading':k.boost?'Charged':k.loaded?'Ready':'R reload'
+ let tool=job.tool+' ×'+k.uses
+ $('readAmmo').textContent=ammo+'  '+stateText
+ $('readTool').textContent=tool
+ $('slotTool').textContent='3 '+job.tool
+ $('kit').textContent=active?(dancing?'G · Dancing   /   ':'')+job.name+'   /   '+['Taser',flash?'Torch on':'Torch off',job.tool][gear]+'    ·    V  Gear':''
+ $('strip').hidden=!active
+ $('scan').textContent=!active?'':target?(k.style===1?'Key':'Hunter')+'  '+bearing(target)+'  '+Math.round(d)+' ft  /  '+left+'s':radar()?'Hunter on map':lure?.until>time?'Beacon  /  '+Math.ceil(lure.until-time)+'s':''
+ $('reload').hidden=!active||!k.reload
+ if(k.reload){
+  let left=Math.max(0,k.reload-time),t=1-left/5
+  $('loadTime').textContent='Reloading  /  '+left.toFixed(1)+'s'
+  $('loadFill').style.width=t*100+'%'
+  let step=t<.23?0:t<.53?1:t<.83?2:3
+  if(clickStage!==step){clickStage=step;tone([172,90,360,630][step],60,.115,.08,'triangle')}
+ }else clickStage=-1
+}
+function reloadMotion(g,k){
+ let t=k.reload?1-Math.max(0,k.reload-time)/5:0
+ let lift=Math.sin(Math.PI*t),pull=Math.sin(pi*Math.min(1,Math.max(0,(t-.13)/.69)))
+ g.rotation.z=lift*1.14;g.rotation.x+=lift*.45
+ g.position.x-=lift*.125;g.position.y+=lift*.034
+ cartridge.position.y=-.076-.23*pull
+ cartridge.position.z=.066+.082*pull
+ cartridge.rotation.x=-.23+pull*.68
+ cartridge.visible=k.loaded||!!k.reload
+}
+function runSystems(){
+ if(isGuest())return
+ for(let k of Object.values(kits))if(k.reload&&time>=k.reload){k.reload=0;k.loaded=k.ammo>0}
+ for(let s of stations)if(s.owner!=null){
+  let p=runners()[s.owner]
+  if(!p||!reachable(p,s)){release(s);continue}
+  if(time>=s.end){
+   if(solved(s)){
+    s.step++
+    if(s.step===4){
+     if(s.type==='case'){
+      let k=kits[s.owner];k.ammo=Math.min(capacity(k.style),k.ammo+2)
+     }
+     s.winner=s.owner;release(s);continue
+    }
+    newBeat(s)
+   }else{noiseAt(s,18);s.end=time+beatLength;s.fault=time;if(s.type==='case')s.index=0}
+  }
+ }
+}
+
+// Awareness is based on sight and sound. Once contact breaks, only the last known position remains.
+let trail=null,lostUntil=0,soundPoint=null,huntMode='Patrol'
+function noiseAt(p,range){
+ if(dist(enemy,p)<=range){soundPoint={x:p.x,z:p.z,end:time+2};repath=0}
+}
+function unobstructed(a,b){
+ const n=Math.ceil(dist(a,b)/.25)
+ for(let i=1;i<n;i++)if(!clear(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,.025))return false
+ return true
+}
+function loseHunter(duration){
+ trail=roam=soundPoint=null;lostUntil=time+duration;alertUntil=0;repath=0;path=[];huntMode='Lost'
+}
+function huntPath(){
+ let targets=Object.values(runners())
+ if(!targets.length)return []
+ let best=Infinity,target,close=Infinity
+ for(let p of targets){
+  let d=dist(enemy,p),score=d*(p.run?.56:p.c?1.6:1)
+  close=Math.min(close,d)
+  let seen=d<(p.c?12:24)+diff*2&&unobstructed(enemy,p)
+  let heard=p.run&&d<30+diff*3
+  if((seen||heard)&&score<best){best=score;target=p}
+ }
+ if(lure?.until>time&&close>4){
+  huntMode='Distracted';trail=null;alertUntil=0
+  return route(enemy,lure)
+ }
+ if(time>=lostUntil||close<4){
+  let goal=target||(soundPoint?.end>time?soundPoint:null)
+  if(goal){
+   huntMode='Chasing';trail=P(goal.x,goal.z);alertUntil=time+2+diff*.6
+   return route(enemy,trail)
+  }
+  if(trail){
+   if(time<alertUntil&&dist(enemy,trail)>1){huntMode='Searching';return route(enemy,trail)}
+   loseHunter(3+rand()*3)
+  }
+ }
+ huntMode=time<lostUntil?'Lost':'Patrol'
+ if(!roam||time>roamUntil||dist(enemy,roam)<1){
+  roamUntil=time+6+rand()*6
+  let options=spots.filter(p=>(stage!==3||p.sector<=opened)&&dist(enemy,p)>6)
+  roam=options[Math.floor(rand()*options.length)]||spawn()
+ }
+ return route(enemy,roam)
+}
+
+// One shared exit circuit and three single-use supply cases per floor.
+const sites=[
+ [[27.5,42.5],[22.5,17],[49,47],[76,24]],
+ [[38.5,46],[15.5,26],[61.5,18],[73,50]],
+ [[34,35],[16,15],[62,25],[54,55]],
+ [[69,51],[21,63],[53,39],[21,15]]
+]
+const beatLength=2.7, directions=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight']
+let stations=[],nearSite=null,lastPanel='',lastBeat=-1,reported=new Set()
+const busy=id=>stations.find(s=>s.owner===id)
+const powered=()=>stations[0]?.step===4
+const reachable=(p,s)=>dist(p,s)<4.3&&unobstructed(p,s)
+function makeStation(i){
+ let group=new T.Group();group.visible=false;scene.add(group)
+ let tint=i?'#ffa644':'#54ebd4',body=mat(i?'#493024':'#2c3941')
+ const piece=(x,y,z,w,h,d,m)=>mesh(group,new T.BoxGeometry(w,h,d),mat(m),x,y,z)
+ if(i){
+  piece(0,.42,0,2.08,.81,1.27,body)
+  piece(0,.82,0,2.13,.14,1.33,'#895026')
+  for(let x of [-.76,.76])piece(x,.49,0,.12,.89,1.36,'!'+tint)
+  piece(0,.89,0,.64,.06,.34,'#202029')
+  piece(0,.5,0,1.1,.43,1.31,sign('AMMO','#3b220d',tint))
+ }else{
+  piece(0,1.33,0,1.38,2.66,.78,'#222329')
+  piece(0,3.7,0,2.25,2.44,1.02,body)
+  piece(0,4.38,0,1.9,.63,1.07,sign('POWER','#102328',tint))
+  for(let j=-1;j<=1;j++)piece(j*.51,3.38,0,.22,.67,1.13,'!'+tint)
+  piece(0,4.99,0,2.25,.09,1.06,'!'+tint)
+ }
+ let tag=new T.Sprite(new T.SpriteMaterial({map:sign(i?'SUPPLY':'RELAY','#13161b',tint).map,transparent:true,depthWrite:false}))
+ group.add(tag);tag.scale.set(2.25,.7,1);tag.position.y=i?2.1:5.9
+ return group
+}
+const siteModels=[0,1,2,3].map(makeStation)
+function resetSystems(){
+ kits={[net.id]:freshKit($('outfit').selectedIndex)}
+ stations=sites[stage].map(([x,z],i)=>({x,z,type:i?'case':'relay',step:0,owner:null}))
+ reported.clear();nearSite=null;noticeUntil=-1;lastPanel='';lastBeat=-1;lastUses=null;clickStage=-1
+ trail=soundPoint=null;lostUntil=0;huntMode='Patrol'
+}
+function release(s){s.owner=null;s.end=0}
+function newBeat(s){
+ s.end=time+beatLength;s.fault=-1
+ if(s.type==='relay'){
+  s.target=Math.floor(rand()*7)
+  s.value=(s.target+1+Math.floor(rand()*6))%7
+ }else{
+  s.code=Array.from({length:3},()=>Math.floor(rand()*4));s.index=0
+ }
+}
+function solved(s){return s.type==='relay'?s.target===s.value:s.index===3}
+function stationAction(id,p,index,cmd){
+ let s=stations[index],k=kits[id]
+ if(!s||!k||s.step===4||!Number.isInteger(index))return
+ if(cmd==='open'){
+  if(s.owner!=null||busy(id)||k.reload||!reachable(p,s))return
+  if(index&&k.ammo>=capacity(k.style))return
+  s.owner=id;newBeat(s);return
+ }
+ if(s.owner!==id)return
+ if(cmd==='stop'){release(s);return}
+ if(!Number.isInteger(cmd)||cmd<0||cmd>3||!reachable(p,s))return
+ if(s.type==='relay'){
+  if(cmd===0||cmd===3)s.value=(s.value+(cmd===0?6:1))%7
+ }else if(!solved(s)){
+  if(cmd===s.code[s.index])s.index++
+  else{s.fault=time;s.index=0;noiseAt(s,18)}
+ }
+}
+function work(s,cmd){
+ const index=stations.indexOf(s),p=localPose()
+ if(cmd==='open'){
+  if(s.owner!=null)return tell('In use by P'+(s.owner+1))
+  if(myKit().reload)return tell('Finish reloading first')
+  if(index&&myKit().ammo>=capacity(myKit().style))return tell('Ammo full • Leave for a teammate')
+  dancing=wheel=full=false;held={};turnLeft=turnUp=quickTurn=pendingX=pendingY=0
+ }
+ if(isGuest())sendAll({t:'work',p,index,cmd})
+ else stationAction(net.id,p,index,cmd)
+}
+function taskKey(s,k){
+ if(k==='KeyE'||k==='Escape')return work(s,'stop')
+ let i=directions.indexOf(k);if(i<0)i=['KeyA','KeyW','KeyS','KeyD'].indexOf(k)
+ if(i>=0){tone(235+i*80,170,.075,.055);work(s,i)}
+}
+function markSites(c){
+ for(let [i,s] of stations.entries()){
+  if(s.step===4||stage===3&&opened<5&&s.z<doors[opened].z)continue
+  c.fillStyle=i?'#ffb04f':'#54ebd4';c.fillRect(s.x-.9,s.z-.9,1.8,1.8)
+  c.fillStyle='#141619';c.fillText(i?'+':'R',s.x,s.z+.46)
+  if(full){c.fillStyle=i?'#ffb04f':'#54ebd4';c.fillText(i?'AMMO':'RELAY',s.x,s.z-1.24)}
+ }
+}
+function stationUI(){
+ for(let [i,m] of siteModels.entries()){
+  let s=stations[i];m.visible=state==='play'&&s&&s.step!==4
+  if(m.visible)m.position.set(s.x,level(s.x,s.z),s.z)
+ }
+ let working=busy(net.id)
+ $('panel').hidden=state!=='play'||!working
+ if(!working){
+  if(lastPanel){
+   held={}
+   let done=stations.find(s=>s.winner===net.id&&!reported.has(s.type+':'+s.z+':'+s.x))
+   if(done){reported.add(done.type+':'+done.z+':'+done.x);tell(done.type==='relay'?'Power restored':'Ammo recovered');chime()}
+  }
+  lastPanel='';lastBeat=-1;return
+ }
+ let s=working,relay=s.type==='relay',ok=solved(s),bad=time-s.fault<.45
+ let stamp=JSON.stringify(s)+bad
+ if(!lastPanel){
+  held={};dancing=wheel=full=false;quickTurn=pendingX=pendingY=0
+  if(document.pointerLockElement)document.exitPointerLock()
+ }
+ if(stamp!==lastPanel){
+  if(lastBeat!==s.end&&lastBeat>0)tone(ok?650:410,890,.2,.05)
+  if(bad)tone(160,76,.18,.065,'triangle')
+  lastBeat=s.end;lastPanel=stamp
+  $('panel').className=relay?'green':'amber'
+  $('unit').textContent=relay?'Exit power  /  Relay':'Supply  /  +2 rounds'
+  $('phase').textContent='0'+(s.step+1)+' / 04'
+  $('directive').textContent=relay?'Align the signal':'Repeat the sequence'
+  $('explain').textContent=relay?'Move the white pin to the lit channel.':'Enter the three arrows from left to right.'
+  $('cells').innerHTML=relay?Array.from({length:7},(_,i)=>'<span class="'+(i===s.target?'lit ':'')+(i===s.value?'pin':'')+'">'+(i+1)+'</span>').join(''):s.code.map((a,i)=>'<span class="'+(i<s.index?'lit':i===s.index?'next':'')+'">'+'←↑↓→'[a]+'</span>').join('')
+  $('progressText').textContent=ok?'Locked in • Hold position':bad?'Noise detected • Try again':'E to step away • The hunt continues'
+  $('task1').hidden=$('task2').hidden=relay
+ }
+ $('sweep').style.width=Math.min(100,Math.max(0,(s.end-time)/beatLength*100))+'%'
+}
+
 function chooseOutfit(i){
+ if(typeof net!=='undefined'&&net.live)return
+ i=safeStyle(i)
+ let job=jobs[i]
+ $('classHead').textContent=job.tool+' ×'+job.uses+'   /   '+capacity(i)+' shots'
+ $('classInfo').textContent=job.info
+ 
+
  $('outfit').selectedIndex=i
+ if(typeof net!=='undefined'){
+  if(isGuest())sendAll({t:'class',style:i})
+  if(net.role==='host')broadcastLobby()
+ }
  for(let j=0;j<4;j++)$('look'+j).setAttribute('aria-pressed',String(i===j))
  try{localStorage.setItem('afterhours.style',i)}catch{}
 }
 for(let j=0;j<4;j++)$('look'+j).onclick=()=>chooseOutfit(j)
-try{chooseOutfit(Number(localStorage.getItem('afterhours.style'))||0)}catch{}
+try{chooseOutfit(Number(localStorage.getItem('afterhours.style'))||0)}catch{chooseOutfit(0)}

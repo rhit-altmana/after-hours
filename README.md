@@ -2,33 +2,51 @@
 
 [Play in your browser](https://rhit-altmana.github.io/after-hours/) · [Game and LAN helper](https://github.com/rhit-altmana/after-hours/raw/refs/heads/main/AfterHours.zip)
 
-Collect five keys and reach an exit before the hunter catches you. Choose Main House + East Wing, Cold Storage, The Labyrinth, or Lockdown. Explore mode removes the hunter. Other modes include sudden sounds, jumpscares, and flickering lights.
+Collect five keys, restore exit power and reach an exit before the hunter catches you. Choose Main House + East Wing, Cold Storage, The Labyrinth, or Lockdown. Explore mode removes the hunter. Other modes include sudden sounds, jumpscares, and flickering lights.
 
 ## Lockdown
 
-Start in Intake and search for the sector key. Press E near the key, then E at the numbered gate. Opening the gate reveals another sector on the map. Repeat through Boilers, Archive, Surgery and Relay, then leave through the north exit. The gates stay open for everyone, including the hunter.
+Start in Intake and search for the sector key. Press E near the key, then E at the numbered gate. Opening the gate reveals another sector on the map. Restore power in Boilers (sector 2). Keep opening gates through Archive, Surgery and Relay, then leave through the north exit. The gates stay open for everyone, including the hunter.
 
 ## Controls
 
-Select **Settings → Keyboard only** or use the default **Trackpad + keys**. If swiping stops while you hold a key, use the arrow keys to look around. A click in the scene captures the pointer and uses the equipped item.
+Select **Settings → Keyboard only** or use the default **Trackpad + keys**. If swiping stops while you hold a key, use the arrow keys to look around. After a puzzle, click the scene to capture the pointer again.
 
 | Action | Control |
 | --- | --- |
 | Move and look | WASD and the four arrow keys |
-| Turn around or level your view | Q or R |
+| Turn around or level your view | Q or X |
 | Sprint or crouch | Hold Shift or C |
-| Collect a key or unlock a nearby gate | E |
+| Interact with a key, gate, relay or case | E |
 | Flashlight | F |
 | Toggle minimap or full map | M or Tab |
 | Choose gear | V, point or press an arrow, then V or click |
-| Equip directly | 1 taser, 2 torch, 3 tracker, 4 decoy |
+| Equip directly | 1 taser, 2 torch, 3 class tool |
 | Use equipped item | Space or left click |
+| Reload | R or 4 |
 | Dance | G, then G again or move to stop |
 | Music and pause | B and Esc |
 
-The white dot is you. Colored dots mark your crew and red marks the hunter. Both maps hide keys. Listen for footsteps, breathing and cries. The hunter patrols, investigates running and accelerates up close. If he drops to all fours, aim lower.
+## Classes
 
-Each taser reaches 23 feet, stuns for about three seconds and recharges for ten seconds even on a miss. Walls and furniture can block a shot. The tracker pulses faster as he approaches. The crew can drop a six-second decoy every 22 seconds. It draws him away unless he is already close enough to strike.
+Choose a class before each run. Press **3** and then **Space** or click to use your tool. Charges are per player and reset at the start of a new run. Multiple friends can choose the same class.
+
+| Class | Starting shots | Exclusive ability | Uses |
+| --- | --- | --- | --- |
+| Runner | 2 | Drop a 12-second noise beacon. Run away from it before the hunter closes in. | 3 |
+| Miner | 2 | Get a direction and distance to the nearest available key for 12 seconds. | 4 |
+| Scout | 2 | Track the hunter for 12 seconds and reveal his red dot on the whole crew’s maps. | 4 |
+| Alpine | 5 | Boost a loaded taser for a six-second stun. Your next shot spends the charge even if you miss. | 2 |
+
+The white dot is you. Colored dots mark your crew. Both maps hide keys. After losing sight and sound, the hunter searches your last known position and returns to patrol. He can hear sprinting. A stun breaks pursuit and buys a few extra seconds to hide after he wakes up. He can still catch you at close range.
+
+Each taser reaches 23 feet. A standard hit stuns for about three seconds. Walls and furniture can block a shot. Aim lower when he crawls. Every shot spends a round. Press **R** to load the next cartridge in five seconds. The ammo count includes your loaded round. Waiting and reloading never replenish ammo.
+
+## Tasks
+
+On every map, press E at the teal **R** relay to restore exit power. Use left and right to align the white pin with the lit channel. Three orange **+** supply cases offer optional arrow sequences. Each case can be opened once and gives its solver up to two rounds, capped at the starting amount. If the taser is empty, reload after restocking.
+
+Complete four cycles of 2.7 seconds each. Use the arrows, WASD or the on-screen controls. Failed cycles make noise. One player works at a station while the others can draw the hunter away. Press **E** to leave early and keep completed cycles. A teammate can take over. Every class can complete both tasks solo.
 
 ## Two to four players
 

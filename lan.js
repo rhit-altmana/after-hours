@@ -73,12 +73,13 @@ function renderCrew(dt){
   }else g.rotation.x=0
  }
 }
-function localPose(){return {style:$('outfit').selectedIndex,dance:dancing,pitch,x:player.x,z:player.z,y:yaw,c:!!(held.ControlLeft||held.KeyC),run:!!((held.ShiftLeft||held.ShiftRight)&&(held.KeyW||held.KeyS||held.KeyA||held.KeyD)&&!exhausted&&!held.KeyC&&!held.ControlLeft)}}
+function localPose(){return {style:net.live&&myKit()?myKit().style:$('outfit').selectedIndex,dance:dancing,pitch,x:player.x,z:player.z,y:yaw,c:!!(held.ControlLeft||held.KeyC),run:!!((held.ShiftLeft||held.ShiftRight)&&(held.KeyW||held.KeyS||held.KeyA||held.KeyD)&&!exhausted&&!held.KeyC&&!held.ControlLeft)}}
 function validPose(p){return p&&[p.x,p.z,p.y].every(Number.isFinite)&&p.x>0&&p.x<90&&p.z>0&&p.z<69&&clear(p.x,p.z,.54)}
 function sendAll(data){for(let p of net.peers.values())p.send(data)}
 function crewUI(){
  let n=isGuest()?Object.keys(net.actors).length:net.peers.size+1
  $('crew').textContent=team()?('P'+(net.id+1)+'  /  '+n+' of 4'+(net.code?'  •  '+net.code:'  •  Direct LAN')+(isGuest()?'\nWaiting for the host.':'')):''
+ if(team())$('crew').textContent+='\n'+Object.entries(net.actors).map(([id,a])=>'P'+(+id+1)+' '+jobs[safeStyle(a.style)].name).join(' · ')
  $('stage').disabled=isGuest();$('mode').disabled=isGuest()
  $('go').disabled=isGuest()&&state!=='pause'||net.role==='host'&&!net.peers.size
  $('go').title=$('go').disabled?'Waiting for the crew':''
@@ -112,19 +113,25 @@ function wire(link,hosting){
  link.data=m=>{
   if(!m||net.peers.get(id)!==link)return
   if(!hosting){receive(m);return}
-  if(!net.live)return
+  if(!net.live){
+   if(m.t==='class'){net.actors[id].style=safeStyle(m.style);broadcastLobby()}
+   return
+  }
   if(m.t==='pause'&&state==='play'){pauseCrew();return}
   if(m.t==='resume'&&state==='pause'){$('controls').close();resumeCrew();return}
   if(state!=='play'||departures[id]!=null||!validPose(m.p))return
-  let p=m.p;net.actors[id]={x:p.x,z:p.z,y:p.y,c:!!p.c,run:!!p.run,style:[1,2,3].includes(p.style)?p.style:0,dance:!!p.dance,pitch:Number.isFinite(p.pitch)?Math.max(-1.34,Math.min(1.34,p.pitch)):0}
+  let p=m.p;net.actors[id]={x:p.x,z:p.z,y:p.y,c:!!p.c,run:!!p.run,style:kits[id].style,dance:!!p.dance,pitch:Number.isFinite(p.pitch)?Math.max(-1.34,Math.min(1.34,p.pitch)):0}
+  if(m.t==='work'){stationAction(id,p,m.index,m.cmd);return}
+  if(busy(id))return
   if(m.t==='take')takeKey(p,m.i)
   if(m.t==='shot')shoot(net.actors[id],id)
   if(m.t==='door')useDoor(p)
-  if(m.t==='lure')dropLure(p)
+  if(m.t==='ability')ability(p,id)
+  if(m.t==='load')startReload(id)
  }
  link.lost=()=>{
   if(net.peers.get(id)!==link)return
-  net.peers.delete(id);delete net.actors[id];delete departures[id]
+  net.peers.delete(id);delete net.actors[id];delete departures[id];delete kits[id];if(busy(id))release(busy(id))
   if(!hosting||!net.peers.size&&net.live){leaveRoom('Connection lost. Create or join a new room.');return}
   if(!net.live)broadcastLobby()
   report('P'+(id+1)+' disconnected.')
@@ -139,7 +146,7 @@ function quick(hosting){
  if(document.documentElement?.dataset.local)return localRoom(hosting,code)
  if(!window.Peer||!window.RTCPeerConnection)return report('Use Direct LAN pairing below.')
  report('Contacting the room service…')
- let b=broker=new Peer(hosting?'mh2-v4-'+code:'mh2-guest-'+Array.from(crypto.getRandomValues(new Uint32Array(3)),n=>n.toString(36)).join(''),{secure:true})
+ let b=broker=new Peer(hosting?'mh2-v5-'+code:'mh2-guest-'+Array.from(crypto.getRandomValues(new Uint32Array(3)),n=>n.toString(36)).join(''),{secure:true})
  crewUI()
  let expired=setTimeout(()=>{if(b===broker&&!net.code)leaveRoom('Connection timed out. Try Direct LAN pairing below, or use host.cjs from the download.')},28000)
  function attach(conn){
@@ -150,7 +157,7 @@ function quick(hosting){
  b.on('open',()=>{
   if(b!==broker)return
   if(hosting){clearTimeout(expired);net.role='host';net.code=code;report('Room '+code+' · Share this code with your crew.');crewUI()}
-  else attach(b.connect('mh2-v4-'+code,{reliable:true,serialization:'json'}))
+  else attach(b.connect('mh2-v5-'+code,{reliable:true,serialization:'json'}))
  })
  b.on('connection',c=>hosting?attach(c):c.close())
  b.on('error',err=>{if(b!==broker)return
@@ -209,12 +216,15 @@ $('leave').onclick=()=>leaveRoom()
 $('multi').onclick=()=>{audioReady();crewUI();room.showModal()}
 function packet(){
  net.actors[0]=localPose()
- return {t:'world',stage,departures,opened,crawl,lure,shots,actors:net.actors,enemy,time,count,stun,travelYaw,monsterPace,outage,keys:keys.map(k=>k.visible)}
+ return {t:'world',stage,kits,stations,huntMode,departures,opened,crawl,lure,shots,actors:net.actors,enemy,time,count,stun,travelYaw,monsterPace,outage,keys:keys.map(k=>k.visible)}
 }
 function startCrew(){
  if(net.role!=='host')return
  net.live=true
- for(let [id] of net.peers)net.actors[id]={...spawn(),y:yaw}
+ for(let [id] of net.peers){
+  kits[id]=freshKit(net.actors[id].style)
+  net.actors[id]={...spawn(),y:yaw,style:kits[id].style}
+ }
  sendAll({...packet(),t:'start',diff,locations:keys.map(k=>[k.position.x,k.position.z])})
 }
 function pauseCrew(){
@@ -242,6 +252,7 @@ function receive(m){
  if(m.t==='hello'){
   switchMap(m.stage)
   net.id=m.id;net.code=m.code;net.actors=m.actors;$('mode').selectedIndex=m.diff
+  if(net.actors[net.id]?.style!==$('outfit').selectedIndex)sendAll({t:'class',style:$('outfit').selectedIndex})
   report('Connected as P'+(net.id+1)+'. Waiting for the host to start.');crewUI();return
  }
  if(m.t==='start'){
@@ -256,7 +267,7 @@ function receive(m){
  if(!['world','start','end'].includes(m.t))return
  if(m.count>count)chime()
  if(m.stun>stun+1)tone(1240,60,.51,.13,'triangle')
- net.actors=m.actors;enemy=m.enemy;time=m.time;count=m.count;stun=m.stun;crawl=m.crawl;lure=m.lure;shots=m.shots;departures=m.departures;setDoors(m.opened);travelYaw=m.travelYaw;monsterPace=m.monsterPace;outage=m.outage
+ kits=m.kits;stations=m.stations;huntMode=m.huntMode;net.actors=m.actors;enemy=m.enemy;time=m.time;count=m.count;stun=m.stun;crawl=m.crawl;lure=m.lure;shots=m.shots;departures=m.departures;setDoors(m.opened);travelYaw=m.travelYaw;monsterPace=m.monsterPace;outage=m.outage
  keys.forEach((k,i)=>k.visible=!!m.keys[i])
  if(m.t==='end')endCrew(m.result,m.who)
 }
