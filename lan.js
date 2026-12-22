@@ -73,7 +73,7 @@ function renderCrew(dt){
   }else g.rotation.x=0
  }
 }
-function localPose(){return {style:net.live&&myKit()?myKit().style:$('outfit').selectedIndex,dance:dancing,pitch,x:player.x,z:player.z,y:yaw,c:!!(held.ControlLeft||held.KeyC),run:!!((held.ShiftLeft||held.ShiftRight)&&(held.KeyW||held.KeyS||held.KeyA||held.KeyD)&&!exhausted&&!held.KeyC&&!held.ControlLeft)}}
+function localPose(){return {style:net.live&&myKit()?myKit().style:$('outfit').selectedIndex,dance:dancing,pitch,x:player.x,z:player.z,y:yaw,c:!!(held.ControlLeft||held.KeyC),run:!!((pad.sprint||(held.ShiftLeft||held.ShiftRight)&&(held.KeyW||held.KeyS||held.KeyA||held.KeyD))&&!exhausted&&!held.KeyC&&!held.ControlLeft)}}
 function validPose(p){return p&&[p.x,p.z,p.y].every(Number.isFinite)&&p.x>0&&p.x<90&&p.z>0&&p.z<69&&clear(p.x,p.z,.54)}
 function sendAll(data){for(let p of net.peers.values())p.send(data)}
 function crewUI(){

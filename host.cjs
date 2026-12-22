@@ -1,6 +1,6 @@
 // Optional private LAN helper. No dependencies. Run with node host.cjs in this folder.
 const http=require('node:http'),os=require('node:os'),fs=require('node:fs'),crypto=require('node:crypto')
-const files=new Map(['index.html','game.js','score.js','players.js','portrait.js','three.min.js','peer.min.js','lan.js'].map(name=>['/'+name,fs.readFileSync(__dirname+'/'+name)]))
+const files=new Map(['index.html','game.js','score.js','players.js','portrait.js','three.min.js','peer.min.js','lan.js','mobile.js','mobile.css','apple-touch-icon.png','icon-192.png','icon-512.png','icon-mask.png','manifest.webmanifest'].map(name=>['/'+name,fs.readFileSync(__dirname+'/'+name)]))
 files.set('/index.html',Buffer.from(files.get('/index.html').toString().replace('<html lang=en>','<html lang=en data-local="yes">')))
 const rooms=new Map(),token=()=>crypto.randomBytes(16).toString('hex')
 function drop(room,id){
@@ -42,7 +42,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  const path=req.url.split('?')[0],file=files.get(path==='/'?'/index.html':path)
  if(file&&req.method==='GET'){
-  res.setHeader('Content-Type',path.endsWith('.js')?'text/javascript':'text/html; charset=utf-8')
+  res.setHeader('Content-Type',path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.png')?'image/png':path.endsWith('.webmanifest')?'application/manifest+json':'text/html; charset=utf-8')
   return res.end(file)
  }
  if(req.method!=='POST'||path!=='/crew'||req.headers['content-type']!=='application/json'||req.headers.origin!=='http://'+req.headers.host){res.writeHead(404);return res.end()}

@@ -4,6 +4,17 @@
 
 Collect five keys, restore exit power and reach an exit before the hunter catches you. Choose Main House + East Wing, Cold Storage, The Labyrinth, or Lockdown. Explore mode removes the hunter. Other modes include sudden sounds, jumpscares, and flickering lights.
 
+## Install on a phone
+
+Open [After Hours](https://rhit-altmana.github.io/after-hours/) directly in your phone browser. You can play straight away or add it to your home screen for a standalone window.
+
+- **iPhone** — In Safari, choose Share → Add to Home Screen, enable Open as Web App if shown, then tap Add.
+- **Android** — In Chrome, tap Install app in the game. You can also install from the browser menu under Install and create shortcut or Add to Home screen.
+
+Start the game from its icon while online. Wait for **Solo ready offline** before disconnecting. Clearing site data removes the offline copy. For a four-player game, keep everyone online on the same Wi-Fi, open LAN co-op and share a room code. Keep the host in the foreground throughout the round.
+
+Turn the phone sideways. Move with the left stick and push it to the edge to sprint. Swipe the scene to aim. Tap the crouch icon to stay low or stand up. Use picks up keys, opens gates and starts puzzles. Fire shoots the taser. Tap reload or press Fire again when unloaded. The class button spends one ability charge. Tap the minimap to expand or close it. Settings includes the other gestures, sensitivity and volume.
+
 ## Lockdown
 
 Start in Intake and search for the sector key. Press E near the key, then E at the numbered gate. Opening the gate reveals another sector on the map. Restore power in Boilers (sector 2). Keep opening gates through Archive, Surgery and Relay, then leave through the north exit. The gates stay open for everyone, including the hunter.

@@ -1,0 +1,131 @@
+#install{font-size:11px;padding:11px 15px;margin-bottom:10px}
+#cacheStatus{display:block;color:#8adfc8;font:11px/2 monospace;text-transform:uppercase;letter-spacing:1.3px}
+#installHelp{width:400px}
+#touch{display:none}
+.phone{
+ --l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));
+ --t:max(10px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom));
+ --btn:clamp(44px,11.4vmin,62px);--joy:clamp(108px,29vmin,154px);
+ overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-select:none;
+ -webkit-tap-highlight-color:transparent;touch-action:none
+}
+.phone body,.phone canvas,.phone #hud{touch-action:none;-webkit-touch-callout:none}
+.phone dialog,.phone #menu{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.phone dialog{max-height:calc(100dvh - var(--t) - var(--b));padding:20px;max-width:calc(100vw - var(--l) - var(--r))}
+.phone #lobby input,.phone #lobby textarea{font-size:16px;touch-action:auto;user-select:text;-webkit-user-select:text}
+.phone #menu{padding:var(--t) var(--r) var(--b) var(--l);align-items:center;justify-content:safe center;background:linear-gradient(90deg,#08080af2,#07070a70)}
+.phone #menu footer{display:none}
+.phone #choices,.phone #branding{width:min(90vw,365px);flex:none}
+.phone #menu .row,.phone #classCard{width:100%}
+.phone #menu h1{font-size:min(19vw,10.8vh)}
+.phone #menu p{font-size:14px;max-width:270px}
+.phone #choices button,.phone #choices select,.phone #install{min-height:44px}
+.phone #menu #install{background:#24191bd9;border-color:#f2866a80;color:#ffbe9e}
+.phone #choices select{padding:9px 12px}
+.phone #menu #go{min-height:51px}
+.phone #crew{font-size:12px;letter-spacing:0}
+.phone #menu #classCard{background:#150f13d9}
+.phone #menu #outfits button{background:#101013ed}
+.phone #menu #outfits [aria-pressed=true]{background:#49231dee}
+@media(orientation:landscape){
+ .phone #menu{display:grid;grid-template-columns:minmax(160px,29vw) minmax(265px,355px);grid-template-rows:max-content;gap:clamp(50px,12vw,170px);justify-content:center;align-content:safe center;background:linear-gradient(100deg,#060507f2,#06060860 54%,#04060b96)}
+ .phone #branding,.phone #choices{width:100%}
+ .phone #menu h1{font-size:min(9vw,17vh);margin-block:4vh}
+ .phone #menu p{font-size:13px}
+ .phone #branding small{font-size:10px}
+ .phone #options,.phone #levels{display:inline-flex;vertical-align:top}
+ .phone #menu #levels{width:65%}.phone #menu #options{width:33%;margin-left:2%}
+ .phone #choices select{font-size:10px;letter-spacing:.4px;padding:6px}
+ .phone #menu #outfits{margin-bottom:5px}
+ .phone #classCard{margin:0 0 6px}
+ .phone #classInfo{min-height:31px;font-size:12px}
+ .phone #menu #outfits svg{height:24px}
+ .phone #menu #go{padding:10px 16px;min-height:45px}
+ .phone #menu #choices button:not(#go){padding-block:5px}
+}
+@media(orientation:portrait){
+ .phone #menu{background:linear-gradient(0deg,#08080bfa 5%,#08080b9a 70%,#08080b26)}
+ .phone #branding{position:relative}
+ .phone #branding #install{position:absolute;right:0;top:25px;letter-spacing:.6px;padding:9px}
+ .phone #branding #title{max-width:78%;font-size:min(18vw,10.8vh)}
+}
+.phone #touch{display:block;position:fixed;inset:0;pointer-events:none;user-select:none}
+.phone #touch button,.phone #stick,.phone #map,.phone #wheel>div{pointer-events:auto;touch-action:none}
+.phone #touch button{width:var(--btn);height:var(--btn);display:flex;flex-direction:column;padding:0;gap:2px;border:1px solid #ffeacf73;border-radius:50%;color:#fff4e1;background:#0b0b10b8;box-shadow:0 2px 10px #0004;letter-spacing:.4px;font-size:9px}
+.phone #touch svg{stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round;width:51%;height:51%}
+.phone #touch button.lit{color:#ffd3a6;background:#613325db;border-color:#ff966a}
+.phone #touch button:active{transform:scale(.93);background:#bb402cee}
+#padHead,#padLeft,#padRight,#stick{position:absolute}
+#padHead{display:flex;gap:5px;top:var(--t);left:var(--l)}
+.phone #padHead button{border-radius:13px;width:44px;height:42px}
+#padLeft{left:var(--l);bottom:var(--b);display:flex;gap:6px}
+#stick{left:calc(var(--l) + 13px);bottom:calc(var(--b) + var(--btn) + 18px);width:var(--joy);height:var(--joy);border-radius:50%;background:radial-gradient(circle,#09080b40,#100e1688);border:1.6px solid #fff3dc75;box-shadow:inset 0 0 0 7px #fff2ca0b,0 2px 14px #0006;display:grid;place-items:center}
+#stick:before{content:'';position:absolute;inset:12%;border:1px dashed #ffe8ce44;border-radius:50%}
+#knob{width:39%;height:39%;background:#f6e7d3b0;border-radius:50%;border:2px solid #fff5e3c4;box-shadow:0 4px 12px #0008;pointer-events:none}
+#stick.running{border-color:#ffb48b}
+#stick.running #knob{background:#ff8457cd}
+#padRight{right:var(--r);bottom:var(--b);width:calc(3.55 * var(--btn));height:calc(3.1 * var(--btn))}
+#padRight button{position:absolute}
+.phone #touch #pad-fire{width:calc(1.5 * var(--btn));height:calc(1.5 * var(--btn));right:0;bottom:0;background:#be3828d9;border:2px solid #ffad90}
+.phone #touch #pad-fire.spent{background:#391c1bd9}
+.phone #touch #pad-use,.phone #touch #pad-tool{width:calc(1.22 * var(--btn));height:calc(1.22 * var(--btn))}
+#pad-use{right:0;bottom:calc(var(--btn)*1.68)}
+#pad-tool{right:calc(var(--btn)*1.68);bottom:0}
+#pad-load{right:calc(var(--btn)*1.45);bottom:calc(var(--btn)*1.49)}
+#pad-gear{right:calc(var(--btn)*2.61);bottom:calc(var(--btn)*1.3)}
+.phone #hud{padding:0;font-size:11px;letter-spacing:.6px}
+.phone #goal,.phone #stats{position:absolute;left:50%;transform:translateX(-50%);text-align:center;max-width:none;width:calc(100vw - 400px - 2 * max(var(--l),var(--r)));top:var(--t);line-height:1.35}
+.phone #stats{font-size:10px;top:calc(var(--t) + 29px)}
+.phone #scan{font-size:11px;top:calc(var(--t) + 48px);width:max-content;padding:2px 10px}
+.phone #map.mini{right:var(--r);top:var(--t);width:clamp(112px,37vmin,185px)}
+.phone #kit{display:none}
+.phone #strip,.phone #meter{left:50%;transform:translateX(-50%)}
+.phone #strip{bottom:calc(var(--b) + 8px);white-space:nowrap;gap:4px}
+.phone #strip div{font-size:10px;padding:3px 7px;letter-spacing:.5px}
+.phone #strip b{display:none}
+.phone #meter{bottom:var(--b);width:min(27vw,182px)}
+.phone #feedback{width:50vw;text-align:center}
+.phone #prompt{top:68%;max-width:44vw;font-size:10px;line-height:1.3;padding:5px 9px}
+.phone #reload{bottom:calc(var(--b) + 43px);font-size:10px}
+.phone #panel{width:min(90vw,420px);padding:15px 20px;max-height:96dvh}
+.phone #panel nav button{min-height:46px;min-width:48px}
+.phone #panel h2{margin:6px 0;font-size:20px}
+.phone #panel nav{margin:9px 0}
+.phone #panel #cells{margin:20px 0}
+.phone #panel #cells span{line-height:36px}
+.phone #wheel>div:not(#hub){min-width:60px;padding-block:5px}
+.phone #wheel svg{max-width:29px}
+@media(orientation:portrait){
+ .phone #goal,.phone #stats{width:92vw;top:calc(var(--t) + 58px);text-align:left;left:var(--l);transform:none;max-width:55vw}
+ .phone #stats{top:calc(var(--t) + 93px)}
+ .phone #scan{top:calc(var(--t) + 125px)}
+ .phone #strip{bottom:calc(var(--b) + 210px)}
+ .phone #meter{bottom:calc(var(--b) + 202px);width:180px}
+ .phone #prompt{top:58%;max-width:88vw;width:max-content}
+ .phone #reload{top:60%;bottom:auto}
+ .phone #touch #pad-gear{right:calc(var(--btn)*1.38);bottom:calc(var(--btn)*2.68)}
+ .phone #touch #pad-tool{right:calc(var(--btn)*1.58)}
+ #stick{left:var(--l)}
+ .phone #panel{top:50%}
+}
+@media(max-height:355px) and (orientation:landscape){
+ .phone #stick{bottom:calc(var(--b) + 54px)}
+ .phone #panel{padding:8px 18px}
+ .phone #panel #cells{margin:19px 0}
+ .phone #panel h2{font-size:17px}
+ .phone #map.mini{width:104px}
+}
+@media(orientation:landscape) and (max-height:460px){
+ .phone #installHelp{width:540px;padding:14px 20px}
+ .phone #installHelp h2{font-size:24px;margin:6px 0}
+ .phone #installHelp p{max-width:none;margin:8px 0;line-height:1.35}
+ .phone #installHelp .done{margin-top:4px;min-height:44px}
+}
+@media(orientation:portrait) and (max-width:359px){
+ .phone #touch #pad-tool{right:calc(var(--btn)*1.45);bottom:calc(var(--btn)*.15)}
+ .phone #padLeft{gap:2px}
+ .phone #padHead{display:grid;grid-template-columns:repeat(2,44px)}
+ .phone #goal{top:calc(var(--t) + 104px);max-width:86vw}
+ .phone #stats{top:calc(var(--t) + 135px);max-width:86vw}
+ .phone #scan{top:calc(var(--t) + 150px)}
+}

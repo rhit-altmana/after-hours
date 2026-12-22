@@ -1,4 +1,6 @@
-const T=THREE,$=id=>document.getElementById(id),scene=new T.Scene(),cam=new T.PerspectiveCamera(74,1,.04,105),r=new T.WebGLRenderer({antialias:true});
+const touchMode=matchMedia('(pointer:coarse)').matches||new URLSearchParams(location.search).get('touch')==='1'||(window.navigator?.maxTouchPoints>0&&matchMedia('(hover:none)').matches)
+const pad={x:0,z:0,sprint:false,reset:null,update:null}
+const T=THREE,$=id=>document.getElementById(id),scene=new T.Scene(),cam=new T.PerspectiveCamera(74,1,.04,105),r=new T.WebGLRenderer({antialias:!touchMode});
 document.body.prepend(r.domElement);scene.background=new T.Color(0x100c12);scene.fog=new T.FogExp2(0x070910,.048);cam.rotation.order='YXZ';
 const rand=Math.random,pi=Math.PI,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),P=(x,z)=>({x,z});
 function texture(draw,w=256,h=256){
@@ -280,8 +282,8 @@ if(saved)lamps.push(saved)
 setupLights()
 let torch=new T.SpotLight(0xffebca,125,32,.47,.72,1.55);cam.add(torch,torch.target);torch.target.position.z=-1;scene.add(cam);
 if(r.shadowMap){
- r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
- torch.castShadow=true;torch.shadow.mapSize.set(512,512)
+ r.shadowMap.enabled=!touchMode;r.shadowMap.type=T.PCFSoftShadowMap
+ torch.castShadow=!touchMode;torch.shadow.mapSize.set(512,512)
  torch.shadow.camera.near=.18;torch.shadow.camera.far=32;torch.shadow.bias=-.00032;torch.shadow.normalBias=.024
 }
 const dustGeo=new T.BufferGeometry()
@@ -461,7 +463,7 @@ function record(){
 }
 $('mode').onchange=()=>{record();if(net.role==='host')broadcastLobby()};
 function screen(s){
- state=s;wheel=full=false;$('classCard').hidden=s==='pause';$('outfits').hidden=s==='pause';$('hotkeys').hidden=s==='pause';scoreTick?.();held={};let active=s=='play';$('menu').hidden=active||s=='shock';$('hud').hidden=$('touch').hidden=!active;$('map').hidden=true;$('jump').hidden=s!='shock';
+ pad.reset?.();state=s;wheel=full=false;$('classCard').hidden=s==='pause';$('outfits').hidden=s==='pause';$('hotkeys').hidden=s==='pause';scoreTick?.();held={};let active=s=='play';$('menu').hidden=active||s=='shock';$('hud').hidden=$('touch').hidden=!active;$('map').hidden=true;$('jump').hidden=s!='shock';
  turnLeft=turnUp=pendingX=pendingY=quickTurn=0;crewUI();if(active){if(dyingVoice){dyingVoice.pause();dyingVoice=null}return;}
  if(s==='shock'){if(document.pointerLockElement)document.exitPointerLock();return;}
  if(s!=='dead'&&dyingVoice){dyingVoice.pause();dyingVoice=null}
@@ -477,7 +479,7 @@ function audioReady(){
 
 }
 function lockLook(){
- if($('inputMode').value!=='keys'&&!matchMedia('(pointer:coarse)').matches)r.domElement.requestPointerLock?.()?.catch(()=>{})
+ if(!touchMode&&$('inputMode').value!=='keys')r.domElement.requestPointerLock?.()?.catch(()=>{})
 }
 $('go').onclick=()=>{
  audioReady()
@@ -538,7 +540,7 @@ function steer(dt,down){
  pendingX*=1-ease;pendingY*=1-ease
 }
 onkeydown=e=>{if(state!='play')return;e.preventDefault();if(!busy(net.id))held[e.code]=true;if(!e.repeat)action(e.code)};
-onkeyup=e=>delete held[e.code];onblur=()=>{held={};if(state=='play'&&!net.live)pauseCrew()};
+onkeyup=e=>delete held[e.code];onblur=()=>{pad.reset?.();held={};if(state=='play'&&!net.live)pauseCrew()};
 document.onpointerlockchange=()=>{if(state=='play'&&!document.pointerLockElement&&document.hasFocus()&&!busy(net.id))pauseCrew()};
 const slider=$('sens')
 let sensitivity=1
@@ -595,6 +597,7 @@ function atmosphere(home){
  if(hunting&&flash&&stun<=0)torch.intensity*=1-.22*fear*pulse
 }
 onmousemove=e=>{
+ if(touchMode)return
  if(busy(net.id))return
  if(wheel){
   if(document.pointerLockElement)wheelMotion(e.movementX,e.movementY)
@@ -615,12 +618,10 @@ window.addEventListener('wheel',e=>{
  pendingY+=Math.max(-100,Math.min(100,e.deltaY*m))*.7
 },{passive:false})
 r.domElement.onclick=e=>{
- if(state!=='play'||busy(net.id)||e.pointerType==='touch')return
+ if(touchMode||state!=='play'||busy(net.id)||e.pointerType==='touch')return
  if(!document.pointerLockElement&&inputMode.value!=='keys'&&!wheel){lockLook();return}
  useGear()
 }
-let finger;
-r.domElement.ontouchstart=e=>finger=e.changedTouches[0];r.domElement.ontouchmove=e=>{let t=e.changedTouches[0];if(finger&&!busy(net.id))look(2*(t.clientX-finger.clientX),2*(t.clientY-finger.clientY),1);finger=t};
 document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held[k]=true;action(k)};b.onpointerup=b.onpointercancel=()=>delete held[k]});
 let mapTime=-1,lastFull=false
 function drawMap(){
@@ -659,10 +660,12 @@ function drawMap(){
  if(!escaped()){dot(player,'white');c.translate(player.x,player.z);c.rotate(-yaw);c.fillStyle='white';c.fillRect(-.23,-2.3,.46,2.3)}
 }
 function play(dt){
- time+=dt;if(!isGuest())stun-=dt;let working=busy(net.id);runSystems();let down=k=>+!!held[k] * +!escaped() * +!working,f=down('KeyW')-down('KeyS'),u=down('KeyD')-down('KeyA'),h=Math.hypot(f,u),crouch=held.ControlLeft||held.KeyC,run=h&&!crouch&&(held.ShiftLeft||held.ShiftRight)&&!exhausted;
+ time+=dt;if(!isGuest())stun-=dt;let working=busy(net.id);runSystems();let down=k=>+!!held[k] * +!escaped() * +!working,f=down('KeyW')-down('KeyS'),u=down('KeyD')-down('KeyA'),crouch=held.KeyC||held.ControlLeft
+ if(touchMode&&!working&&!escaped()&&!full&&!wheel){f+=pad.z;u+=pad.x}
+ let h=Math.hypot(f,u),run=h&&!crouch&&(held.ShiftLeft||held.ShiftRight||pad.sprint)&&!exhausted;
  if(h)dancing=false
  if(!escaped()&&!working)steer(dt,down);
- let s=Math.sin(yaw),c=Math.cos(yaw),v=dt*(run?14:crouch?4:8)/(h||1);
+ let s=Math.sin(yaw),c=Math.cos(yaw),v=dt*(run?14:crouch?4:8)/Math.max(h,1);
  move(player,(u*c-f*s)*v,(-f*c-u*s)*v);
  energy=Math.max(0,Math.min(1,energy+dt*(run?-.24:.145)));if(!energy)exhausted=true;if(energy>.29)exhausted=false;
  $('bar').style.width=energy*100+'%';$('bar').style.background=exhausted?'red':'#ffe3a8';
@@ -673,9 +676,10 @@ function play(dt){
  near=keys.find((k,i)=>(stage!==3||i===opened)&&canTake(player,k))
  nearSite=stations.find(s=>s.step<4&&reachable(player,s))
  let exit=dist(player,nearestExit(player))<2.75,door=doors[opened],safe=escaped(),d=dist(player,enemy)
- $('prompt').textContent=safe?(watching>=0?'Safe  /  Watching P'+(watching+1):'Leaving…'):near?'[ E ] Take key':nearSite?(nearSite.owner!=null?'P'+(nearSite.owner+1)+' at work':nearSite.type==='case'?'[ E ] Supply case • +2 rounds':'[ E ] Restore exit power'):door&&dist(player,door)<4?(count>opened?'[ E ] Open gate '+(opened+1):'Find the sector key'):exit&&!unlocked()?(!powered()?'Locked • Repair the relay':'Locked • Find all keys'):time<6&&isGuest()&&inputMode.value!=='keys'&&!document.pointerLockElement?'Click for look • Arrows to turn':time<5?'3 + Space   /   Class ability     •     Tab   /   Map':''
+ $('prompt').textContent=safe?(watching>=0?'Safe  /  Watching P'+(watching+1):'Leaving…'):near?'[ E ] Take key':nearSite?(nearSite.owner!=null?'P'+(nearSite.owner+1)+' at work':nearSite.type==='case'?'[ E ] Supply case • +2 rounds':'[ E ] Restore exit power'):door&&dist(player,door)<4?(count>opened?'[ E ] Open gate '+(opened+1):'Find the sector key'):exit&&!unlocked()?(!powered()?'Locked • Repair the relay':'Locked • Find all keys'):touchMode?(time<5?'Drag to look • Push stick to edge to run':''):time<6&&isGuest()&&inputMode.value!=='keys'&&!document.pointerLockElement?'Click for look • Arrows to turn':time<5?'3 + Space   /   Class ability     •     Tab   /   Map':''
+ if(touchMode)$('prompt').textContent=$('prompt').textContent.replace('[ E ]','Use ·')
  if(working)$('prompt').textContent=''
- else if(!safe&&!document.pointerLockElement&&inputMode.value!=='keys'&&!matchMedia('(pointer:coarse)').matches&&!$('prompt').textContent)$('prompt').textContent='Click to resume mouse look'
+ else if(!touchMode&&!safe&&!document.pointerLockElement&&inputMode.value!=='keys'&&!matchMedia('(pointer:coarse)').matches&&!$('prompt').textContent)$('prompt').textContent='Click to resume mouse look'
  let goal=stage===3&&opened<5?'Sector 0'+(opened+1)+'  /  '+(count>opened?'Open gate':'Find key'):'Keys  '+count+' / 5'
  $('goal').textContent=(unlocked()?'Reach an exit':goal+(powered()?'  •  Power on':'  •  Repair relay'))+(net.live?'  ·  P'+(net.id+1)+'  ·  '+outCount()+'/'+rosterSize()+' out':'')
  $('stats').innerHTML=time.toFixed(1)+' s  ·  '+(['Easy','Normal','Hard','Explore'][diff])+(diff===3?'':'  /  '+(stun>0?'Stunned':huntMode))
@@ -702,7 +706,7 @@ function play(dt){
  }
  }
 }
-function resize(){r.setPixelRatio(Math.min(devicePixelRatio,1.35));r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function resize(){pad.reset?.();r.setPixelRatio(Math.min(devicePixelRatio,touchMode?Math.min(1.5,1280/Math.max(innerWidth,innerHeight)):1.35));r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 onresize=resize;resize();
 let prev=performance.now();
 function frame(now){
@@ -716,7 +720,9 @@ function frame(now){
  }
  if(home){
  cam.position.set(stage?5:22.45,4.7,stage?65:46.5);cam.rotation.set(-.09,.018*Math.sin(clock*.37),0);torch.intensity=33;
- cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.189,0,innerWidth,innerHeight)
+ // Put the hunter between the two menu columns on landscape phones.
+ const shift=touchMode&&innerWidth>innerHeight?(Math.min(355,innerWidth*.52)-innerWidth*.29)/2:-innerWidth*.189
+ cam.setViewOffset(innerWidth,innerHeight,shift,0,innerWidth,innerHeight)
  }else if(cam.view?.enabled)cam.clearViewOffset();
  if(attacking&&attackCamera){
   let t=Math.max(0,clock-attackStart),impact=Math.min(1,t/.24)
@@ -726,7 +732,7 @@ function frame(now){
   if(t>1.25){screen('dead');requestAnimationFrame(frame);return}
  }
  dust.visible=home||flash;dust.position.set(cam.position.x,cam.position.y+.45*Math.sin(clock*.31),cam.position.z);dust.rotation.y=clock*.017
- stationUI();showGear(dt,dist(player,enemy));renderCrew(dt);animateHunter(dt,home,attacking);
+ stationUI();showGear(dt,dist(player,enemy));if(state==='play')pad.update?.();renderCrew(dt);animateHunter(dt,home,attacking);
  keys.forEach((k,i)=>{if(home)k.visible=false;k.rotation.y=clock*1.8+i;k.position.y=level(k.position.x,k.position.z)+3.3+.2*Math.sin(clock*3+i)});
  atmosphere(home);
  r.render(scene,cam);requestAnimationFrame(frame)
@@ -806,7 +812,7 @@ function pant(pan,fear){
 function shoot(p,id){
  let k=kits[id]
  if(!k||k.reload||busy(id))return
- if(!k.loaded||!k.ammo){if(net.id===id)tell(k.ammo?'R to reload':'Empty • Find a supply case');return}
+ if(!k.loaded||!k.ammo){if(net.id===id)tell(k.ammo?(touchMode?'Tap reload':'R to reload'):'Empty • Find a supply case');return}
  if(isGuest())return sendAll({t:'shot',p})
  // Test the animated limbs and head against the nearest solid surface on the same ray.
  let start=new T.Vector3(p.x,id===net.id?cam.position.y:level(p.x,p.z)+(p.c?3.3:5.35),p.z)
@@ -848,7 +854,7 @@ function part(i,x,y,z,w,h,d,color){
  return m
 }
 for(let i=0;i<3;i++){
- equipment[i].visible=false;equipment[i].scale.setScalar(.76)
+ equipment[i].visible=false;equipment[i].scale.setScalar(touchMode?.58:.76)
  part(i,0,-.088,.035,.073,.18,.095,'#14181e').rotation.x=-.27
  part(i,-.03,-.097,.065,.083,.09,.08,'#322a28')
 }
@@ -986,7 +992,7 @@ function gearUI(k,active){
  if(active&&signal&&time>beep){tone(410+signal*87,400,.09,.046);beep=time+Math.min(1.32,.16+d*.03)}
  lights.forEach((l,i)=>l.visible=i<signal)
  const ammo=k.ammo+' / '+capacity(k.style)
- let stateText=!k.ammo?'Empty':k.reload?'Loading':k.boost?'Charged':k.loaded?'Ready':'R reload'
+ let stateText=!k.ammo?'Empty':k.reload?'Loading':k.boost?'Charged':k.loaded?'Ready':touchMode?'Reload':'R reload'
  let tool=job.tool+' ×'+k.uses
  $('readAmmo').textContent=ammo+'  '+stateText
  $('readTool').textContent=tool
@@ -1193,7 +1199,7 @@ function stationUI(){
  let s=working,relay=s.type==='relay',ok=solved(s),bad=time-s.fault<.45
  let stamp=JSON.stringify(s)+bad
  if(!lastPanel){
-  held={};dancing=wheel=full=false;quickTurn=pendingX=pendingY=0
+  pad.reset?.();held={};dancing=wheel=full=false;quickTurn=pendingX=pendingY=0
   if(document.pointerLockElement)document.exitPointerLock()
  }
  if(stamp!==lastPanel){
@@ -1206,7 +1212,7 @@ function stationUI(){
   $('directive').textContent=relay?'Align the signal':'Repeat the sequence'
   $('explain').textContent=relay?'Move the white pin to the lit channel.':'Enter the three arrows from left to right.'
   $('cells').innerHTML=relay?Array.from({length:7},(_,i)=>'<span class="'+(i===s.target?'lit ':'')+(i===s.value?'pin':'')+'">'+(i+1)+'</span>').join(''):s.code.map((a,i)=>'<span class="'+(i<s.index?'lit':i===s.index?'next':'')+'">'+'←↑↓→'[a]+'</span>').join('')
-  $('progressText').textContent=ok?'Locked in • Hold position':bad?'Noise detected • Try again':'E to step away • The hunt continues'
+  $('progressText').textContent=ok?'Locked in • Hold position':bad?'Noise detected • Try again':touchMode?'Tap Exit to step away • The hunt continues':'E to step away • The hunt continues'
   $('task1').hidden=$('task2').hidden=relay
  }
  $('sweep').style.width=Math.min(100,Math.max(0,(s.end-time)/beatLength*100))+'%'
